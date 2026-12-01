@@ -63,6 +63,8 @@ document.addEventListener('click', e => {
   if (!action) return;
   const target = {join:config.joinUrl,member:config.participantUrl,instagram:config.instagramUrl}[action];
   if (target && configuredLink(target)) return;
+  // Sem URL externa configurada, "Sou participante" abre o protótipo da área de participantes.
+  if (action === 'member') { window.location.assign('area/index.html'); return; }
   const message = messages[action];
   if (!message) return;
   openDialog(`<span class="dialog-mark" aria-hidden="true">✳</span><span class="mono">${message.label}</span><h2 id="dialog-title">${message.title}</h2><p>${message.copy}</p><p class="subtle">${message.extra}</p>${message.link ? `<a class="button primary" href="${message.link}">${message.button}</a>` : `<button class="button primary" data-close>${message.button}</button>`}`);
