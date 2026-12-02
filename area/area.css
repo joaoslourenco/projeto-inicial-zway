@@ -124,6 +124,7 @@ body.area { padding-top: var(--faixa); min-height: 100svh; }
 .chip-link:hover { background: #0a2a30; }
 .button.small { min-height: 44px; padding: 10px 16px; font-size: 14px; }
 .button[disabled] { opacity: .5; }
+.evento-tags .chip, .evento-mini-tags .chip { white-space: normal; }
 
 .avatar { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; background: #0a2a30; border: 1px solid #28545a; color: var(--blue); font-family: var(--mono); font-size: 13px; font-weight: 600; letter-spacing: .02em; }
 .avatar-grande { width: 84px; height: 84px; font-size: 26px; }
