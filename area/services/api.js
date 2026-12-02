@@ -17,9 +17,10 @@ const LATENCIA_MS = globalThis.ZWAY_DEMO_LATENCIA ?? 60; // simula a rede
 
 // ---------- armazenamento (localStorage, com tolerância a falhas) ----------
 let db = null;
-const lerStorage = chave => { try { return globalThis.localStorage?.getItem(chave) ?? null; } catch { return null; } };
-const gravarStorage = (chave, valor) => { try { globalThis.localStorage?.setItem(chave, valor); } catch { /* modo privado etc.: segue só em memória */ } };
-const apagarStorage = chave => { try { globalThis.localStorage?.removeItem(chave); } catch { /* idem */ } };
+const memoria = new Map(); // reserva quando o navegador bloqueia o localStorage (aba anônima etc.)
+const lerStorage = chave => { try { const v = globalThis.localStorage?.getItem(chave); if (v != null) return v; } catch { /* usa a memória */ } return memoria.get(chave) ?? null; };
+const gravarStorage = (chave, valor) => { memoria.set(chave, valor); try { globalThis.localStorage?.setItem(chave, valor); } catch { /* segue só em memória */ } };
+const apagarStorage = chave => { memoria.delete(chave); try { globalThis.localStorage?.removeItem(chave); } catch { /* idem */ } };
 
 function carregar() {
   if (db) return db;
