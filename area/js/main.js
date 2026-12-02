@@ -10,9 +10,9 @@ const ROTAS = {
   calendario:   { rotulo: 'Calendário',             tela: 'calendario' },
   cultura:      { rotulo: 'Cultura',                tela: 'embreve' },
   conhecimento: { rotulo: 'Campo do Conhecimento',  tela: 'embreve' },
-  membros:      { rotulo: 'Membros',                tela: 'embreve' },
-  ranking:      { rotulo: 'Ranking',                tela: 'embreve' },
-  pontos:       { rotulo: 'Pontos e Recompensas',   tela: 'embreve' },
+  membros:      { rotulo: 'Membros',                tela: 'membros' },
+  ranking:      { rotulo: 'Ranking',                tela: 'ranking' },
+  pontos:       { rotulo: 'Pontos e Recompensas',   tela: 'pontos' },
   feedback:     { rotulo: 'Feedback',               tela: 'embreve' },
   config:       { rotulo: 'Configurações',          tela: 'embreve' },
   gestao:       { rotulo: 'Painel de gestão',       tela: 'embreve', gestor: true }

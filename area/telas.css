@@ -3,4 +3,61 @@
 
 @media (min-width: 700px) { .grade-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
+/* ---------- Ranking e Pontos ---------- */
+.premios { display: flex; flex-direction: column; }
+.premios li { display: flex; flex-direction: column; gap: 3px; padding: 11px 0; border-top: 1px solid var(--line); font-size: 14px; color: #adbfbc; line-height: 1.5; }
+.premios strong { color: var(--ink); font-size: 14px; }
+.niveis { display: flex; flex-direction: column; margin-top: 4px; }
+.nivel { display: flex; gap: 14px; padding: 14px 0; border-top: 1px solid #28545a66; opacity: .62; }
+.nivel.ok { opacity: 1; }
+.nivel.atual { background: #0a2a3066; margin: 0 -10px; padding: 14px 10px; border-top-color: var(--blue); opacity: 1; }
+.nivel-marca { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; border: 1px solid #3a4a4a; color: #7c8f8f; flex-shrink: 0; }
+.nivel.ok .nivel-marca { border-color: var(--blue); color: var(--blue); }
+.nivel-texto { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.nivel-texto strong { font-size: 16px; font-weight: 600; }
+.nivel-texto strong small { color: var(--blue); font-size: 10px; margin-left: 8px; }
+.nivel-texto > small { font-size: 13px; color: var(--muted); line-height: 1.5; }
+.nivel-texto .nivel-aqui { color: var(--blue); font-size: 10px; }
+.regras li { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; padding: 13px 0; border-top: 1px solid var(--line); }
+.regra-texto { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.regra-texto strong { font-size: 15px; font-weight: 600; }
+.regra-texto small { font-size: 13px; color: var(--muted); line-height: 1.5; }
+.regras .chip { flex-shrink: 0; }
+.criterios li + li { margin-top: 2px; }
+.check { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; font-size: 15px; line-height: 1.5; color: #c3d0ce; cursor: pointer; }
+.check input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--blue); flex-shrink: 0; }
+.extrato-lista li { align-items: flex-start; }
+.extrato-lista li > span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.extrato-lista small { font-size: 10px; color: var(--muted); }
+.extrato-lista li.estornado strong { text-decoration: line-through; color: var(--muted); }
+.extrato-lista li.estornado b { color: var(--muted); }
+.estrelas { color: var(--alerta); letter-spacing: 2px; }
+.estrelas .vazias { color: #3a4444; }
+
+/* ---------- Membros ---------- */
+.campo-busca { max-width: 460px; }
+.contagem { color: var(--muted); font-size: 11px; margin: -4px 0 16px; }
+.cartao-membro { transition: border-color .25s; }
+.cartao-membro:hover { border-color: var(--blue); }
+.cartao-membro-topo { display: flex; gap: 14px; align-items: center; }
+.cartao-membro-topo > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cartao-membro-topo strong { font-size: 17px; font-weight: 600; }
+.cartao-membro-topo strong small { color: var(--blue); font-size: 10px; margin-left: 6px; }
+.cartao-membro-topo .mono { font-size: 10px; color: var(--blue); }
+.avatar-medio { width: 52px; height: 52px; font-size: 16px; }
+.construindo { font-size: 14px; line-height: 1.5; color: #c3d0ce; display: flex; flex-direction: column; gap: 4px; }
+.construindo .mono { font-size: 10px; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.voltar { display: inline-block; margin: 0 0 18px; }
+.perfil { gap: 20px; }
+.perfil-topo { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+.perfil-nome { font-size: clamp(30px, 6vw, 44px); font-weight: 700; letter-spacing: -.05em; line-height: 1.05; margin: 6px 0 8px; }
+.perfil-construindo { font-size: 18px; line-height: 1.5; margin-top: 6px; max-width: 60ch; }
+.perfil-acoes { display: flex; flex-wrap: wrap; gap: 10px; }
+.aviso { border: 1px solid #7a5a22; background: #2a200a55; padding: 14px 16px; font-size: 14px; line-height: 1.6; color: #e8d3a4; }
+.numeros { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.numeros li { display: flex; flex-direction: column; gap: 2px; border-top: 1px solid var(--line); padding-top: 12px; }
+.numeros b { font-size: 32px; font-weight: 700; letter-spacing: -.04em; color: var(--blue); }
+.numeros span { font-size: 13px; color: var(--muted); }
+
 /* @@FIM@@ */
