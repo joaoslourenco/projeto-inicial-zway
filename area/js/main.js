@@ -15,7 +15,7 @@ const ROTAS = {
   pontos:       { rotulo: 'Pontos e Recompensas',   tela: 'pontos' },
   feedback:     { rotulo: 'Feedback',               tela: 'feedback' },
   config:       { rotulo: 'Configurações',          tela: 'config' },
-  gestao:       { rotulo: 'Painel de gestão',       tela: 'embreve', gestor: true }
+  gestao:       { rotulo: 'Painel de gestão',       tela: 'gestao', gestor: true }
 };
 
 // Barra inferior (celular): 5 atalhos + "Mais". No computador, tudo aparece no menu lateral.
