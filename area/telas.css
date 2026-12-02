@@ -1,0 +1,6 @@
+/* Estilos das telas específicas da área de participantes (Ranking, Pontos, Membros, Cultura,
+   Conhecimento, Feedback, Configurações e Gestão). A base fica em area.css. */
+
+@media (min-width: 700px) { .grade-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* @@FIM@@ */

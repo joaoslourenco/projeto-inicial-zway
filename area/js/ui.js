@@ -34,11 +34,18 @@ export const semanaCurta = iso => fSemana.format(new Date(iso)).replace('.', '')
 export const mesAno = iso => fMesAno.format(new Date(iso)).toUpperCase();
 export const dataLonga = iso => fLonga.format(new Date(iso));
 
+const fCurta = fmt({ day: '2-digit', month: 'short' });
+const fDataHora = fmt({ day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+export const dataCurta = iso => fCurta.format(new Date(iso)).replace('.', '');
+export const dataHora = iso => fDataHora.format(new Date(iso)).replace('.', '');
+// Valor de <input type="datetime-local"> a partir de um ISO (horário local).
+export const paraInputData = iso => { const d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+
 export const pontosTexto = n => `${n > 0 ? '+' : ''}${n} pts`;
 
 export const TIPOS_EVENTO = {
   debate: 'Debate', livros: 'Livros', empreendedorismo: 'Empreendedorismo',
-  palestra: 'Palestra', brainstorming: 'Brainstorming', bemestar: 'Bem-estar', corrida: 'Corrida e esportes'
+  palestra: 'Palestra', brainstorming: 'Brainstorming', bemestar: 'Bem-estar', esporte: 'Esporte'
 };
 
 // ---------- ícones (traços simples, herdam a cor do texto) ----------
@@ -55,9 +62,22 @@ const ICONES = {
   config: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
   gestao: '<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/>',
   sair: '<path d="M9 4H4v16h5M16 8l4 4-4 4M20 12H9"/>',
-  voltar: '<path d="M19 12H5M11 6l-6 6 6 6"/>'
+  voltar: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  curtir: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+  comentar: '<path d="M4 5h16v11H9l-5 4z"/>',
+  selo: '<circle cx="12" cy="9" r="5"/><path d="M8.5 13.5L7 21l5-3 5 3-1.5-7.5"/>',
+  cadeado: '<rect x="5" y="11" width="14" height="9"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'
 };
 export const icone = nome => `<svg class="icone" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true">${ICONES[nome] ?? ''}</svg>`;
+
+// Barra de progresso acessível (0 a 1).
+export const barra = (valor, rotulo) => `<div class="barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(valor * 100)}" aria-label="${esc(rotulo)}"><i style="width:${Math.round(valor * 100)}%"></i></div>`;
+
+// Estrelas de 1 a 5 (somente leitura).
+export const estrelas = nota => `<span class="estrelas" role="img" aria-label="Nota ${nota} de 5">${'★'.repeat(nota)}<span class="vazias">${'★'.repeat(5 - nota)}</span></span>`;
+
+// Fecha o painel e abre outro com campos de formulário (usa o mesmo painel do menu "Mais").
+export const confirmarAcao = (mensagem) => globalThis.confirm(mensagem);
 
 // ---------- estados ----------
 export const carregandoHtml = (texto = 'Carregando') => `<p class="estado mono" role="status">${esc(texto)}…</p>`;
@@ -103,7 +123,7 @@ document.addEventListener('keydown', e => {
   if (!$('.sheet')) return;
   if (e.key === 'Escape') { e.preventDefault(); fecharSheet(); return; }
   if (e.key === 'Tab') {
-    const focaveis = $$('button, a[href]', $('.sheet'));
+    const focaveis = $$('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled)', $('.sheet'));
     const primeiro = focaveis[0], ultimo = focaveis.at(-1);
     if (e.shiftKey && document.activeElement === primeiro) { e.preventDefault(); ultimo.focus(); }
     else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primeiro.focus(); }

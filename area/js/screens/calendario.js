@@ -87,7 +87,7 @@ export default async function calendario(raiz, ctx, params) {
     $$('[data-aba]', raiz).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.aba === aba)));
     const atuais = aba === 'proximos' ? proximos : passados;
     lista.innerHTML = atuais.length
-      ? agruparPorMes(atuais).map(g => `<section class="grupo-mes"><h2 class="mono grupo-titulo">${esc(g.rotulo)}</h2>${g.itens.map(ev => cartaoEvento(ev, alvoId)).join('')}</section>`).join('')
+      ? agruparPorMes(atuais).map(g => `<section class="grupo-mes"><h2 class="mono grupo-titulo">${esc(g.rotulo)}</h2><div class="grupo-eventos">${g.itens.map(ev => cartaoEvento(ev, alvoId)).join('')}</div></section>`).join('')
       : `<div class="estado"><p>${aba === 'proximos' ? 'Nenhum evento marcado por enquanto.' : 'Ainda não há eventos passados.'}</p></div>`;
   }
 
