@@ -60,4 +60,68 @@
 .numeros b { font-size: 32px; font-weight: 700; letter-spacing: -.04em; color: var(--blue); }
 .numeros span { font-size: 13px; color: var(--muted); }
 
+/* ---------- Comum às telas novas ---------- */
+.secao-titulo { font-size: 24px; font-weight: 600; letter-spacing: -.04em; margin: 8px 0 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pagina-topo-acao { display: flex; flex-direction: column; gap: 18px; align-items: flex-start; }
+.pagina-topo-acao .button { align-self: stretch; }
+.segmento-3 { grid-template-columns: repeat(3, 1fr); margin-bottom: 0; }
+.segmento-3 button { min-height: 44px; }
+
+/* ---------- Cultura ---------- */
+.livro-destaque { display: flex; gap: 20px; align-items: flex-start; }
+.livro-destaque .capa-livro { width: 112px; min-width: 112px; }
+.livro-destaque .capa-livro span { font-size: 14px; }
+.livro-destaque-texto { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.lista-livros li { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-top: 1px solid var(--line); }
+.lista-livros strong { font-size: 15px; font-weight: 600; }
+.lista-livros small { font-size: 13px; color: var(--muted); line-height: 1.5; }
+.livro-card-topo { display: flex; gap: 14px; align-items: flex-start; }
+.livro-card-topo > div { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; min-width: 0; }
+.livro-card-topo strong { font-size: 17px; font-weight: 600; letter-spacing: -.02em; line-height: 1.25; }
+.livro-card .capa-livro { width: 72px; min-width: 72px; }
+.livro-card .capa-livro span { font-size: 10px; }
+
+/* ---------- Campo do Conhecimento ---------- */
+.feed { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.post-titulo { font-size: 22px; font-weight: 600; letter-spacing: -.035em; line-height: 1.25; }
+.post-data { font-size: 10px; color: var(--muted); text-align: right; }
+.post-link { align-self: flex-start; }
+.post-acoes { display: flex; gap: 6px; align-items: center; border-top: 1px solid var(--line); padding-top: 10px; margin-top: 2px; }
+.acao { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; color: var(--muted); font-size: 14px; border: 1px solid transparent; }
+.acao:hover { color: var(--ink); border-color: #2d4444; }
+.acao.ativa { color: var(--blue); }
+.acao.ativa .icone { fill: var(--blue); }
+.acao-excluir { margin-left: auto; font-size: 13px; }
+.acao-excluir:hover { color: var(--erro); border-color: #5a3a3a; }
+.comentarios { border-top: 1px solid var(--line); padding-top: 14px; display: flex; flex-direction: column; gap: 14px; }
+.comentarios[hidden] { display: none; }
+.lista-comentarios { display: flex; flex-direction: column; gap: 14px; }
+.lista-comentarios li { display: flex; gap: 12px; align-items: flex-start; }
+.lista-comentarios .avatar { width: 34px; height: 34px; font-size: 11px; }
+.lista-comentarios strong { font-size: 14px; }
+.lista-comentarios small { font-size: 10px; color: var(--muted); margin-left: 6px; }
+.lista-comentarios p { font-size: 14px; line-height: 1.55; color: #c3d0ce; margin-top: 2px; overflow-wrap: anywhere; }
+.form-comentario .campo { margin-bottom: 10px; }
+.form-comentario .button { align-self: flex-start; }
+
+/* ---------- Feedback ---------- */
+.nota { border: 0; padding: 0; margin: 0 0 14px; }
+.nota legend { color: var(--muted); font-size: 11px; padding: 0; margin-bottom: 6px; }
+.nota-opcoes { display: flex; gap: 4px; }
+.nota-opcoes label { position: relative; cursor: pointer; }
+.nota-opcoes input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.nota-opcoes label > span[aria-hidden] { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; font-size: 30px; color: #3a4444; border: 1px solid transparent; }
+.nota-opcoes label:has(input:checked) > span[aria-hidden], .nota-opcoes label:has(~ label input:checked) > span[aria-hidden], .nota-opcoes label:hover > span[aria-hidden] { color: var(--alerta); }
+.nota-opcoes label:has(input:focus-visible) > span[aria-hidden] { border-color: var(--blue); }
+.card-geral textarea { min-height: 120px; }
+
+/* ---------- Computador ---------- */
+@media (min-width: 700px) {
+  .pagina-topo-acao { flex-direction: row; justify-content: space-between; align-items: flex-end; }
+  .pagina-topo-acao .button { align-self: auto; }
+}
+@media (min-width: 1100px) {
+  .feed { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+}
+
 /* @@FIM@@ */

@@ -8,13 +8,13 @@ import { $, $$, esc, avatar, icone, abrirSheet, fecharSheet, toast, carregandoHt
 const ROTAS = {
   inicio:       { rotulo: 'Início',                 tela: 'inicio' },
   calendario:   { rotulo: 'Calendário',             tela: 'calendario' },
-  cultura:      { rotulo: 'Cultura',                tela: 'embreve' },
-  conhecimento: { rotulo: 'Campo do Conhecimento',  tela: 'embreve' },
+  cultura:      { rotulo: 'Cultura',                tela: 'cultura' },
+  conhecimento: { rotulo: 'Campo do Conhecimento',  tela: 'conhecimento' },
   membros:      { rotulo: 'Membros',                tela: 'membros' },
   ranking:      { rotulo: 'Ranking',                tela: 'ranking' },
   pontos:       { rotulo: 'Pontos e Recompensas',   tela: 'pontos' },
-  feedback:     { rotulo: 'Feedback',               tela: 'embreve' },
-  config:       { rotulo: 'Configurações',          tela: 'embreve' },
+  feedback:     { rotulo: 'Feedback',               tela: 'feedback' },
+  config:       { rotulo: 'Configurações',          tela: 'config' },
   gestao:       { rotulo: 'Painel de gestão',       tela: 'embreve', gestor: true }
 };
 
@@ -37,8 +37,16 @@ const ctx = {
   get sessao() { return sessao; },
   rotas: ROTAS,
   toast,
-  atualizarPontos
+  atualizarPontos,
+  recarregarSessao
 };
+
+// Depois de mudar os dados da conta (ou restaurar a demonstração): relê a sessão e refaz a tela.
+async function recarregarSessao() {
+  try { sessao = await api.getSessao(); } catch { sessao = null; }
+  shellMontado = false;
+  await rotear();
+}
 
 // ---------- sessão ----------
 async function sair() {
