@@ -4,7 +4,7 @@ Comunidade de desenvolvimento pessoal e networking.
 
 Site: https://zway-group.briskden8.chatgpt.site
 
-Landing page e loja desenvolvidas em HTML, CSS e JavaScript. Produtos indisponíveis; pontos e recompensas planejados para uma próxima fase.
+Landing page e loja desenvolvidas em HTML, CSS e JavaScript. Produtos indisponíveis.
 
 ## Executar localmente
 
@@ -17,3 +17,30 @@ Abra http://localhost:4173. A loja fica em `loja.html`.
 Os destinos de Instagram, inscrição e área dos participantes podem ser configurados em `config.js`.
 
 As imagens são mockups de apresentação. Esta versão não processa cadastros ou pagamentos.
+
+## Área dos participantes (protótipo)
+
+O botão "Sou participante" leva a `area/index.html`: um protótipo **sem backend**, com dados fictícios, para validar a experiência antes de construir a versão real. Qualquer senha serve. Na tela de login, "Entrar como Membro" usa a Marina e "Entrar como Gestor" usa o Pedro (os gestores são os três fundadores: Pedro, João e Cenoura).
+
+### Telas
+
+Login, Início, Calendário, Cultura, Campo do Conhecimento, Membros (lista e perfil), Ranking, Pontos e Recompensas, Feedback, Configurações e, só para gestores, o Painel de gestão (abas Eventos e presenças, Pontos, Cultura e Resumo).
+
+### Como os pontos funcionam
+
+- Todo ponto é um **lançamento** no histórico (`lancamentos`). Nada é sobrescrito: corrigir é lançar um **estorno** (pontos negativos), e o lançamento original continua visível.
+- **Pontos totais** = soma de todos os lançamentos. Definem o **nível** (Novo, Em movimento, Ritmo, Constância, Referência). Pontos nunca são gastos.
+- **Pontos da temporada** = lançamentos dentro da temporada atual. Definem o **ranking** (abas Temporada e Geral). Gestores não entram no ranking.
+- **Conquistas** (selos) são calculadas a partir de presenças, lançamentos e comentários, nunca gravadas.
+- Valores das regras, limites dos níveis, desafios do mês e eventos são editáveis no painel de gestão. Mudar uma regra vale só para lançamentos futuros.
+
+### Arquitetura
+
+- `area/data/mock.js`: único módulo com dados simulados (um bloco por entidade/tabela futura).
+- `area/services/api.js`: única porta de acesso a dados (funções que retornam Promises). Também concentra validações e checagens de papel, que no backend real ficam no servidor. Para ligar o backend (provavelmente Supabase), troque só a implementação dessas funções.
+- `area/js/screens/`: uma tela por arquivo (`gestao/` tem uma por aba). As telas nunca acessam `mock.js` nem `localStorage` diretamente.
+- `area/js/ui.js`, `componentes.js`, `formularios.js`, `fluxo.js`: helpers de interface compartilhados.
+- `area/area.css` (base) e `area/telas.css` (telas) reutilizam os tokens de `styles.css`.
+- Rotas por hash (`#/ranking`), compatível com GitHub Pages.
+
+As ações da demonstração ficam no `localStorage` do navegador. Para recomeçar, use "Restaurar demonstração" (login ou Configurações). Os módulos ES exigem servidor local, não abrem por `file://`.
