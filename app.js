@@ -53,7 +53,7 @@ function configuredLink(url) {
   } catch { return false; }
 }
 const messages = {
-  join: {label:'[ A COMUNIDADE ]', title:'O próximo capítulo<br>está começando.', copy:'Estamos preparando a entrada para a comunidade ZWAY. Em breve, você encontrará aqui o caminho para fazer parte.', extra:'Enquanto isso, conheça os princípios que vão guiar esse movimento.', link:'index.html#regulamento', button:'Conhecer o regulamento'},
+  join: {label:'[ PRÉ-VENDA ZWAY ]', title:'Seu próximo capítulo.<br>Dois meses para conhecer.', copy:'Garanta sua entrada na pré-venda e tenha 2 meses grátis para conhecer a comunidade ZWAY.', extra:'A abertura e as condições da pré-venda serão divulgadas aqui. As inscrições ainda não estão disponíveis.', link:'index.html#encontros', button:'Conhecer as experiências'},
   member: {label:'[ SOU PARTICIPANTE ]', title:'Seu ponto<br>de encontro.', copy:'O espaço dos participantes está em preparação. Em uma próxima fase, ele terá pontos e recompensas para incentivar a participação e o desenvolvimento de cada pessoa.', extra:'O portal, os critérios de pontuação e as recompensas ainda não estão disponíveis.', link:'index.html#essencia', button:'Explorar a ZWAY'},
   instagram: {label:'[ INSTAGRAM ]', title:'Nos vemos<br>por lá. Em breve.', copy:'O perfil oficial da ZWAY ainda está em criação. Assim que estiver pronto, este botão levará você direto para o nosso Instagram.', extra:'Nenhum perfil foi vinculado por enquanto.', link:null, button:'Entendido'},
   cart: {label:'[ SUA SACOLA ]', title:'O próximo drop<br>ainda vem aí.', copy:'Sua sacola está vazia. As peças da primeira coleção estão indisponíveis e serão liberadas no lançamento.', extra:'Por enquanto, explore os modelos e os detalhes da coleção.', link:'loja.html#catalogo', button:'Explorar a coleção'}
@@ -71,38 +71,6 @@ document.addEventListener('click', e => {
   $('[data-close]')?.addEventListener('click', closeDialog);
   $('.dialog a')?.addEventListener('click', closeDialog);
 });
-
-const principles = [
-  {title:'Pense grande.<br>E faça por onde.',text:'Ambição é dar direção ao que você quer construir.'},
-  {title:'Menos plateia.<br>Mais movimento.',text:'Participe, contribua e transforme intenção em ação.'},
-  {title:'Prosperar é crescer.<br>E fazer crescer.',text:'Busque evolução com responsabilidade e compartilhe o caminho.'},
-  {title:'Cuide do corpo.<br>Dê espaço à mente.',text:'Bem-estar também faz parte de crescer. Respeite o seu ritmo.'},
-  {title:'Excelência se constrói<br>todos os dias.',text:'Na Ética a Nicômaco, Aristóteles relaciona a formação da virtude ao hábito. Na ZWAY, essa ideia inspira a busca pela excelência: praticar boas escolhas, aprender com os erros e evoluir com constância.'}
-];
-let currentRule = 0;
-function selectRule(index, focus = false) {
-  currentRule = (index + principles.length) % principles.length;
-  const tabs = $$('[data-rule]');
-  tabs.forEach((tab, i) => {
-    tab.setAttribute('aria-selected', String(i === currentRule));
-    tab.tabIndex = i === currentRule ? 0 : -1;
-  });
-  $('#rule-title').innerHTML = principles[currentRule].title;
-  $('#rule-copy').textContent = principles[currentRule].text;
-  $('#rule-count').textContent = `${currentRule + 1} / ${principles.length}`;
-  $('#rule-panel').setAttribute('aria-labelledby', tabs[currentRule].id);
-  $('.rule-symbol').style.transform = `rotate(${currentRule * 40}deg)`;
-  if (focus) tabs[currentRule].focus();
-}
-$$('[data-rule]').forEach(button => {
-  button.addEventListener('click', () => selectRule(Number(button.dataset.rule)));
-  button.addEventListener('keydown', e => {
-    if (!['ArrowRight','ArrowLeft','Home','End'].includes(e.key)) return;
-    e.preventDefault();
-    selectRule(e.key === 'Home' ? 0 : e.key === 'End' ? 4 : currentRule + (e.key === 'ArrowRight' ? 1 : -1), true);
-  });
-});
-$$('[data-rule-step]').forEach(button => button.addEventListener('click', () => selectRule(currentRule + Number(button.dataset.ruleStep))));
 
 const products = [
   {id:'propositos-preta',name:'Camiseta Propósitos',color:'Preta',swatch:'#111111',category:'camisetas',image:'camiseta-preta',description:'A essência da ZWAY em uma peça. Modelagem regular, logo na frente e a mensagem conectando propósitos nas costas.'},
