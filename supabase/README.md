@@ -62,6 +62,30 @@ Regras garantidas pelo próprio banco nesta fase:
 - `encerrar_temporada` grava o retrato final do ranking (irreversível). Antes do fim da temporada, só com encerramento antecipado.
 - Pontos de **presença** dependem do check-in feito por um gestor; os automáticos (perfil, feedback, comentário, amigo) entram na fase 3.
 
+### Planos, controle de acesso e pré-cadastro (entre as fases 2 e 3)
+
+| Ordem | Arquivo | O que faz |
+|---|---|---|
+| 1 | `migrations/0251_planos_acesso_estrutura.sql` | `planos`, `config_acesso`, `acessos`, preço opcional em eventos, colunas de convite individual |
+| 2 | `migrations/0252_planos_acesso_funcoes.sql` | acesso ativo/inativo, plano efetivo, travas por trigger (presença por plano, pontos só com acesso ativo), descontos, funções de gestão |
+| 3 | `migrations/0261_pre_cadastro_estrutura.sql` | `pre_cadastros` e tentativas (visitante nunca lê) |
+| 4 | `migrations/0262_pre_cadastro_funcoes.sql` | `pre_cadastrar`, `lp_status`, contador, convite individual, ordem das vagas, descarte, LGPD |
+| 5 | `migrations/0271_politicas_acesso.sql` | políticas de leitura que exigem acesso ativo; `eventos` só por funções |
+| 6 | `verificacao/acesso.sql` | substitui `fase1.sql`/`fase2.sql` (as contagens mudaram): todas as linhas `ok = true` |
+| 7 | `tests/seguranca.sql` | 367 testes (fases 1, 2, acesso e pré-cadastro) |
+
+Regras: Básico só confirma evento **online** (presencial chega trancado); inativo não acessa nada, mas dados e histórico ficam;
+convite geral cria membro **inativo**; convite individual (pré-cadastro) é preso ao e-mail e já nasce ativo no plano escolhido;
+vagas de Embaixador seguem a **ordem do pré-cadastro** (não se pula ninguém sem descartar, com motivo); embaixador tem 40% na
+mensalidade e vale o **maior** desconto (não soma) em loja e eventos; preços e percentuais ficam só em `planos` e `config_acesso`.
+O fim do pré-cadastro é `config_embaixadores.cadastro_fim` (31/12/2026).
+
+Enquanto o login de gestor não existe no app, use no SQL Editor (não são acessíveis pelo navegador):
+`select interno.admin_listar_pre_cadastros('novo');` · `select interno.admin_ativar_pre_cadastro('<id>', 'completo', true);` ·
+`select interno.admin_definir_acesso('email@x.com', '{"plano":"completo","status":"ativo"}');` · `select interno.admin_listar_acessos();`
+
+Convenção: todo `UPDATE` em migration tem `WHERE` explícito (em tabelas de uma linha, `where id = true`).
+
 Depois das fases 1 a 5, configure o que depende do painel: [`docs/configuracao-painel.md`](docs/configuracao-painel.md)
 (autenticação, e-mail pelo Gmail e modelos de e-mail).
 
