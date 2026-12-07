@@ -8,9 +8,9 @@ const AMBIENTES = {
     supabaseUrl: 'https://ldjobmqbfwctgnqarsjt.supabase.co',
     supabaseKey: 'sb_publishable_KMD8sfx_RLsWNFKOYr7Mvg_18UuR6IG'
   },
-  teste: {                       // projeto "zway-teste": preencha quando ele estiver criado (Settings > API)
-    supabaseUrl: null,           // ex.: 'https://<ref-do-teste>.supabase.co'
-    supabaseKey: null            // ex.: 'sb_publishable_...'
+  teste: {                       // projeto "zway-teste" (pode ser bagunçado e recriado)
+    supabaseUrl: 'https://wgvtnrbacczdpbptdtai.supabase.co',
+    supabaseKey: 'sb_publishable_dnOvDnFQYdjlkUnAZNcdAQ_dJIyGoXs'
   }
 };
 const AMBIENTE = 'producao';     // 'producao' ou 'teste'. O que vai para o ar (main) deve estar sempre em 'producao'.
