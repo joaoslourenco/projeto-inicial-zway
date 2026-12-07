@@ -15,11 +15,11 @@ Menu **Authentication**.
 | **Sign In / Providers → Email** | Deixe **ligado**. **Confirm email: LIGADO** (decisão do projeto). Tamanho mínimo da senha: **8** ou mais. |
 | **Sign In / Providers → Allow new users to sign up** | Deixe **ligado**. A trava é o código de convite, validado dentro do banco (`0102`). |
 | **Sign In / Providers → Allow anonymous sign-ins** | **Desligado**. |
-| **URL Configuration → Site URL** | `http://localhost:8000` por enquanto (os links dos e-mails levam para lá). Quando houver endereço público (GitHub Pages ou domínio), troque. |
-| **URL Configuration → Redirect URLs** | Adicione `http://localhost:8000/**` (e o endereço público depois). |
+| **URL Configuration → Site URL** | `https://zway.com.br` (**só depois** que o site estiver no ar; antes disso use `http://localhost:8000`). Veja `docs/publicacao-e-email.md`. |
+| **URL Configuration → Redirect URLs** | `https://zway.com.br/**`, `http://localhost:8000/**` e `http://localhost:4173/**` (desenvolvimento). |
 | **Rate Limits** | Confira os limites padrão de e-mails e tentativas. Não aumente sem necessidade. |
 
-## 2. E-mail pelo Gmail da ZWAY (SMTP provisório)
+## 2. E-mail pelo Gmail da ZWAY (SMTP provisório; a recomendação final é o Resend, veja `docs/publicacao-e-email.md`)
 
 Enquanto não existe domínio próprio (para usar Resend ou similar), os e-mails de confirmação e de recuperação de senha
 saem pelo Gmail da ZWAY. O e-mail embutido do Supabase tem limite muito baixo e não serve para a turma toda.
@@ -98,7 +98,7 @@ Invoke-RestMethod -Method Post -Uri "$url/auth/v1/signup" -Headers $h -Body $cad
 
 - Se o passo 3 devolver *"Database error saving new user"*, o banco recusou o cadastro (código inválido, esgotado, idade...).
   Rode o passo 2 com os mesmos dados para ver a mensagem exata. Essa é a razão de existir a pré-validação.
-- Confirme que o e-mail chegou **em português** e que o link abre `http://localhost:8000`.
+- Confirme que o e-mail chegou **em português** e que o link abre o endereço configurado em Site URL.
 - Depois, no SQL Editor, apague a conta de teste ou rode `select public.liberar_cadastros_pendentes(...)` com um gestor.
 
 ## 5. Checklist final da fase 1

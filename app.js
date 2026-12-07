@@ -46,15 +46,15 @@ document.addEventListener('keydown', e => {
 function configuredLink(url) {
   if (!url) return false;
   try {
-    const destination = new URL(url);
-    if (destination.protocol !== 'https:') return false;
+    const destination = new URL(url, window.location.href);
+    if (destination.origin !== window.location.origin && destination.protocol !== 'https:') return false;
     window.location.assign(destination.href);
     return true;
   } catch { return false; }
 }
 const messages = {
-  join: {label:'[ PRÉ-VENDA ZWAY ]', title:'Seu próximo capítulo.<br>Três meses para conhecer.', copy:'Garanta sua entrada na pré-venda e tenha 3 meses grátis para conhecer a comunidade ZWAY. Os 50 primeiros participantes também serão embaixadores da marca, com benefícios exclusivos.', extra:'A abertura e as condições da pré-venda serão divulgadas aqui. As inscrições ainda não estão disponíveis.', link:'index.html#encontros', button:'Conhecer as experiências'},
-  member: {label:'[ SOU PARTICIPANTE ]', title:'Seu ponto<br>de encontro.', copy:'O espaço dos participantes está em preparação. Em uma próxima fase, ele terá pontos e recompensas para incentivar a participação e o desenvolvimento de cada pessoa.', extra:'O portal, os critérios de pontuação e as recompensas ainda não estão disponíveis.', link:'index.html#essencia', button:'Explorar a ZWAY'},
+  join: {label:'[ PRÉ-VENDA ZWAY ]', title:'Seu próximo capítulo.<br>Janeiro por nossa conta.', copy:'Faça seu pré-cadastro até 31/12 e conheça a comunidade ZWAY com janeiro grátis no plano Completo. Os 50 primeiros pré-cadastros também serão embaixadores da marca, com benefícios exclusivos.', extra:'A abertura e as condições da pré-venda serão divulgadas aqui. As inscrições ainda não estão disponíveis.', link:'index.html#encontros', button:'Conhecer as experiências'},
+  member: {label:'[ SOU PARTICIPANTE ]', title:'Seu ponto<br>de encontro. Em breve.', copy:'O espaço dos participantes está em preparação. Em uma próxima fase, ele terá pontos e recompensas para incentivar a participação e o desenvolvimento de cada pessoa.', extra:'O portal, os critérios de pontuação e as recompensas ainda não estão disponíveis.', link:'index.html#essencia', button:'Explorar a ZWAY'},
   instagram: {label:'[ INSTAGRAM ]', title:'Nos vemos<br>por lá. Em breve.', copy:'O perfil oficial da ZWAY ainda está em criação. Assim que estiver pronto, este botão levará você direto para o nosso Instagram.', extra:'Nenhum perfil foi vinculado por enquanto.', link:null, button:'Entendido'},
   cart: {label:'[ SUA SACOLA ]', title:'O próximo drop<br>ainda vem aí.', copy:'Sua sacola está vazia. As peças da primeira coleção estão indisponíveis e serão liberadas no lançamento.', extra:'Por enquanto, explore os modelos e os detalhes da coleção.', link:'loja.html#catalogo', button:'Explorar a coleção'}
 };
@@ -63,8 +63,8 @@ document.addEventListener('click', e => {
   if (!action) return;
   const target = {join:config.joinUrl,member:config.participantUrl,instagram:config.instagramUrl}[action];
   if (target && configuredLink(target)) return;
-  // Sem URL externa configurada, "Sou participante" abre o protótipo da área de participantes.
-  if (action === 'member') { window.location.assign('area/index.html'); return; }
+  // O protótipo da área só abre se participantAreaEnabled estiver ligado (desenvolvimento). No ar, mostra "em breve".
+  if (action === 'member' && config.participantAreaEnabled) { window.location.assign('area/index.html'); return; }
   const message = messages[action];
   if (!message) return;
   openDialog(`<span class="dialog-mark" aria-hidden="true">✳</span><span class="mono">${message.label}</span><h2 id="dialog-title">${message.title}</h2><p>${message.copy}</p><p class="subtle">${message.extra}</p>${message.link ? `<a class="button primary" href="${message.link}">${message.button}</a>` : `<button class="button primary" data-close>${message.button}</button>`}`);

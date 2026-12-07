@@ -28,3 +28,11 @@
 /* First participants: brand ambassadors */
 .ambassadors{background:#081416;border-top:1px solid #214047;border-bottom:1px solid #214047}.ambassadors-grid{display:grid;grid-template-columns:1fr 1fr;gap:9%;padding-top:48px}.ambassadors-intro{position:relative}.ambassadors-number{display:block;color:var(--blue);font-size:clamp(96px,12vw,180px);font-weight:900;letter-spacing:-.09em;line-height:.9;margin-bottom:26px}.ambassadors h2{font-size:clamp(34px,3.8vw,58px);line-height:1.06;letter-spacing:-.05em}.ambassadors h2 em{color:var(--blue);font-style:normal}.ambassadors-intro>p{max-width:460px;font-size:17px;color:#b2c4c2;line-height:1.7;margin-top:25px}.ambassadors-benefits h3{font-size:18px;margin:0 0 18px;font-weight:600}.ambassadors-benefits ul{list-style:none;padding:0;margin:0}.ambassadors-benefits li{padding:19px 0;border-top:1px solid #284346;position:relative;padding-left:24px}.ambassadors-benefits li:before{content:'+';position:absolute;left:0;top:17px;color:var(--blue);font-size:20px}.ambassadors-benefits strong{font-size:17px;line-height:1.4;font-weight:600}.ambassadors-benefits li p{font-size:16px;line-height:1.6;color:#a5b9b6;margin-top:7px}.ambassadors-benefits li:last-child{border-bottom:1px solid #284346}
 @media(max-width:760px){.ambassadors-grid{grid-template-columns:1fr;gap:36px;padding-top:30px}.ambassadors-number{font-size:106px;margin-bottom:22px}.ambassadors h2{font-size:37px}.ambassadors-intro>p{font-size:16px;margin-top:22px}.ambassadors-benefits li{padding-top:17px;padding-bottom:17px}.ambassadors-benefits li p{font-size:15px}.ambassadors-benefits strong{font-size:16px}.ambassadors .section-label>span{max-width:155px}}
+
+/* Faixa de oferta de lançamento (entre o topo e o resto da página inicial) */
+.launch-band{display:flex;align-items:center;justify-content:space-between;gap:28px;padding:22px 6%;background:#081416;border-top:1px solid #214047;border-bottom:1px solid #214047}
+.launch-band .mono{color:var(--blue);font-size:11px;display:block;margin-bottom:6px}
+.launch-band p{margin:0;font-size:17px;line-height:1.5;color:#d3e0de;max-width:760px}
+.launch-band p strong{color:var(--ink)}
+.launch-band .button{margin-top:0;flex:none;max-width:none}
+@media(max-width:760px){.launch-band{flex-direction:column;align-items:flex-start;padding:24px 6%}.launch-band .button{width:100%}}
