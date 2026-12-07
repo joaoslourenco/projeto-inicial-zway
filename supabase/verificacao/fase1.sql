@@ -28,12 +28,14 @@ select 'Funções que o visitante (anon) pode executar', 'contador_embaixadores,
        coalesce(string_agg(p.proname, ', ' order by p.proname), '') = 'contador_embaixadores, validar_cadastro'
 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
 where n.nspname in ('public', 'interno') and has_function_privilege('anon', p.oid, 'execute')
+  and p.prorettype not in ('trigger'::regtype, 'event_trigger'::regtype)   -- gatilhos não são chamáveis pela API (ex.: rls_auto_enable do Supabase)
 union all
 select 'Funções do schema interno que o usuário logado pode executar', 'eh_gestor',
        coalesce(string_agg(p.proname, ', ' order by p.proname), '(nenhuma)'),
        coalesce(string_agg(p.proname, ', ' order by p.proname), '') = 'eh_gestor'
 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
 where n.nspname = 'interno' and has_function_privilege('authenticated', p.oid, 'execute')
+  and p.prorettype not in ('trigger'::regtype, 'event_trigger'::regtype)
 union all
 select 'Triggers de cadastro e de e-mail em auth.users', '2',
        count(*)::text, count(*) = 2

@@ -33,7 +33,7 @@ end $$;
 
 -- Validação dos interesses (até 8, cada um com 1 a 30 caracteres). Imutável para poder ser usada em CHECK.
 create or replace function interno.interesses_validos(p text[]) returns boolean
-language sql immutable parallel safe as $$
+language sql immutable parallel safe set search_path = '' as $$
   select p is not null and cardinality(p) <= 8
      and not exists (select 1 from unnest(p) i where char_length(btrim(i)) = 0 or char_length(i) > 30);
 $$;

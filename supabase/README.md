@@ -35,10 +35,11 @@ supabase/
 |---|---|---|---|
 | 1 | `migrations/0101_base_estrutura.sql` | tabelas, RLS e permissões | `Success. No rows returned` |
 | 2 | `migrations/0102_base_funcoes.sql` | funções, triggers (cadastro por convite) e permissões de execução | `Success. No rows returned` |
-| 3 | `verificacao/fase1.sql` | confere o que foi criado | tabela com **todas** as linhas `ok = true` |
-| 4 | `tests/seguranca.sql` | tenta burlar o sistema como visitante, membro e gestor | mensagem `RESULTADO: N testes · N OK · 0 FALHARAM` |
+| 3 | `migrations/0103_ajustes_fase1.sql` | ajustes apontados pelo consultor de segurança do Supabase (só funções) | `Success. No rows returned` |
+| 4 | `verificacao/fase1.sql` | confere o que foi criado | tabela com **todas** as linhas `ok = true` |
+| 5 | `tests/seguranca.sql` | tenta burlar o sistema como visitante, membro e gestor | mensagem `RESULTADO: N testes · N OK · 0 FALHARAM` |
 
-**Sobre o passo 4:** o teste termina com um "erro" de propósito. A mensagem do erro é o relatório, e o erro desfaz tudo
+**Sobre o passo 5:** o teste termina com um "erro" de propósito. A mensagem do erro é o relatório, e o erro desfaz tudo
 o que o teste criou (usuários de teste, convites, etc.). Se aparecer `0 FALHARAM`, está tudo certo. Se aparecer algum
 `✘`, **não siga para a próxima fase** e me mande o relatório inteiro.
 
@@ -74,9 +75,10 @@ Hoje o banco está vazio e as migrations podem ser reaplicadas à vontade. **Dep
 - **Histórico só cresce:** `auditoria_gestao` (e, na fase 2, `lancamentos`) bloqueiam alteração e exclusão por trigger,
   até para o dono do banco.
 - **Cadastro só com convite válido**, validado dentro do banco (trigger em `auth.users`). Não existe conta sem convite.
-- Aviso do *Security Advisor* do Supabase: as funções `validar_cadastro` e `contador_embaixadores` aparecem como
-  "SECURITY DEFINER executável por anon". É **intencional** (pré-validação do cadastro e contador da landing) e elas só
-  devolvem o mínimo necessário.
+- Avisos do *Security Advisor* do Supabase que são **intencionais**: `validar_cadastro` e `contador_embaixadores` aparecem
+  como "SECURITY DEFINER executável por anon" (pré-validação do cadastro e contador da landing; devolvem só o mínimo), e as
+  funções de gestão/perfil aparecem como "executável por usuário logado" (cada uma confere internamente quem chamou:
+  logado, ativo, gestor). Qualquer aviso **novo** além desses deve ser investigado.
 
 ## Mensagens de erro
 
