@@ -43,7 +43,26 @@ supabase/
 o que o teste criou (usuários de teste, convites, etc.). Se aparecer `0 FALHARAM`, está tudo certo. Se aparecer algum
 `✘`, **não siga para a próxima fase** e me mande o relatório inteiro.
 
-Depois das fases 1 a 4, configure o que depende do painel: [`docs/configuracao-painel.md`](docs/configuracao-painel.md)
+### Fase 2 · eventos, presenças, check-in, pontos, temporadas e ranking
+
+| Ordem | Arquivo | O que faz | Resultado esperado |
+|---|---|---|---|
+| 1 | `migrations/0201_eventos_pontos_estrutura.sql` | tabelas, RLS, histórico imutável, estorno único, temporadas sem sobreposição | `Success. No rows returned` |
+| 2 | `migrations/0202_eventos_pontos_funcoes.sql` | funções: eventos, presença com fila de espera, check-in, lançamentos, estorno, ranking, temporadas | `Success. No rows returned` |
+| 3 | `verificacao/fase2.sql` | confere o que foi criado (inclui os itens da fase 1) | **todas** as linhas `ok = true` |
+| 4 | `tests/seguranca.sql` | testes das fases 1 e 2 (228 testes) | `RESULTADO: 228 testes · 228 OK · 0 FALHARAM` |
+
+Regras garantidas pelo próprio banco nesta fase:
+
+- `lancamentos` e `resultados_temporada` só crescem (trigger bloqueia UPDATE/DELETE/TRUNCATE, até para o dono do banco).
+- Pontos positivos são ganhos; **negativo só existe como estorno**, e cada lançamento só pode ser estornado **uma vez**.
+- O estorno herda a data (`ocorrido_em`) do lançamento original, para descontar na temporada certa.
+- Lançamento manual aceita só `debate`, `outro` e `amigo`; os demais tipos vêm dos próprios fluxos.
+- Reconfirmar presença reaproveita a mesma linha e volta ao **fim** da fila; quem cancela libera vaga e o 1º da fila é promovido.
+- `encerrar_temporada` grava o retrato final do ranking (irreversível). Antes do fim da temporada, só com encerramento antecipado.
+- Pontos de **presença** dependem do check-in feito por um gestor; os automáticos (perfil, feedback, comentário, amigo) entram na fase 3.
+
+Depois das fases 1 a 5, configure o que depende do painel: [`docs/configuracao-painel.md`](docs/configuracao-painel.md)
 (autenticação, e-mail pelo Gmail e modelos de e-mail).
 
 ## Regra de ouro das migrations (valerá assim que houver membros reais)
