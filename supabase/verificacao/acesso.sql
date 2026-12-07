@@ -21,9 +21,9 @@ union all
 select 'Usuário logado só tem SELECT nas tabelas (nada de insert/update/delete)', '0 outros privilégios', count(*)::text, count(*) = 0
 from information_schema.role_table_grants where grantee = 'authenticated' and table_schema = 'public' and privilege_type <> 'SELECT'
 union all
-select 'Funções que o visitante (anon) pode executar', 'contador_embaixadores, lp_status, pre_cadastrar, validar_cadastro',
+select 'Funções que o visitante (anon) pode executar', 'contador_promotores, lp_status, pre_cadastrar, validar_cadastro',
        coalesce(string_agg(p.proname, ', ' order by p.proname), '(nenhuma)'),
-       coalesce(string_agg(p.proname, ', ' order by p.proname), '') = 'contador_embaixadores, lp_status, pre_cadastrar, validar_cadastro'
+       coalesce(string_agg(p.proname, ', ' order by p.proname), '') = 'contador_promotores, lp_status, pre_cadastrar, validar_cadastro'
 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
 where n.nspname in ('public', 'interno') and has_function_privilege('anon', p.oid, 'execute')
   and p.prorettype not in ('trigger'::regtype, 'event_trigger'::regtype)

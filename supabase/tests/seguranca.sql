@@ -1,6 +1,6 @@
 -- =====================================================================================
 -- TESTES DE SEGURANÇA (acumulativo: cada fase acrescenta os seus testes ao final do bloco DO)
--- Cobertura atual: FASE 1 (cadastro por convite, menores, embaixadores, perfil, permissões, auditoria).
+-- Cobertura atual: FASE 1 (cadastro por convite, menores, promotores, perfil, permissões, auditoria).
 --
 -- COMO RODAR: Supabase > SQL Editor > cole o arquivo inteiro > Run.
 --
@@ -153,21 +153,21 @@ begin
 
   perform pg_temp.registra('Cadastro do futuro gestor', pg_temp.cadastra(g, 'g@t.com', pg_temp.meta('TESTE-CONV-0001', adulto)) is null);
 
-  -- ================================================================ EMBAIXADORES
-  perform pg_temp.registra('Fase de embaixadores FECHADA (início vazio): ninguém ocupa vaga',
-    (select count(*) from public.embaixadores) = 0);
+  -- ================================================================ PROMOTORES
+  perform pg_temp.registra('Fase de promotores FECHADA (início vazio): ninguém ocupa vaga',
+    (select count(*) from public.promotores) = 0);
 
   -- ================================================================ VISITANTE (anon)
   perform pg_temp.deve_falhar('Visitante não lê a tabela de membros', pg_temp.tenta('anon', null, 'select * from public.membros'));
   perform pg_temp.deve_falhar('Visitante não lê dados privados', pg_temp.tenta('anon', null, 'select * from public.membros_privado'));
   perform pg_temp.deve_falhar('Visitante não lê convites', pg_temp.tenta('anon', null, 'select * from public.convites'));
-  perform pg_temp.deve_falhar('Visitante não lê embaixadores', pg_temp.tenta('anon', null, 'select * from public.embaixadores'));
+  perform pg_temp.deve_falhar('Visitante não lê promotores', pg_temp.tenta('anon', null, 'select * from public.promotores'));
   perform pg_temp.deve_falhar('Visitante não lê a auditoria', pg_temp.tenta('anon', null, 'select * from public.auditoria_gestao'));
   perform pg_temp.deve_falhar('Visitante não cria convite', pg_temp.tenta('anon', null, 'select public.criar_convite(5)'));
   perform pg_temp.deve_falhar('Visitante não promove ninguém a gestor', pg_temp.tenta('anon', null, $q$select interno.promover_a_gestor('a@t.com')$q$));
   perform pg_temp.deve_falhar('Visitante não edita perfil', pg_temp.tenta('anon', null, $q$select public.atualizar_meu_perfil('{"nome":"Hacker"}')$q$));
   perform pg_temp.registra('Visitante vê SÓ preenchidas e total no contador',
-    pg_temp.valor('anon', null, $q$select string_agg(k, ',' order by k) from jsonb_object_keys(public.contador_embaixadores()) k$q$) = 'preenchidas,total');
+    pg_temp.valor('anon', null, $q$select string_agg(k, ',' order by k) from jsonb_object_keys(public.contador_promotores()) k$q$) = 'preenchidas,total');
   perform pg_temp.registra('Visitante consegue pré-validar o cadastro com dados corretos',
     pg_temp.valor('anon', null, format($q$select public.validar_cadastro('TESTE-CONV-0001', %L)::text$q$, adulto)) = 'true');
   perform pg_temp.deve_falhar('Pré-validação rejeita código inválido (mensagem amigável)',
@@ -187,11 +187,11 @@ begin
   perform pg_temp.deve_falhar('Membro não cria convite direto', pg_temp.tenta('authenticated', a, $q$insert into public.convites (codigo, limite_usos) values ('HACK-HACK-0001', 99)$q$));
   perform pg_temp.deve_falhar('Membro não cria convite pela função', pg_temp.tenta('authenticated', a, 'select public.criar_convite(5)'));
   perform pg_temp.deve_falhar('Membro não desativa convite', pg_temp.tenta('authenticated', a, $q$select public.definir_convite_ativo((select id from public.convites limit 1), false)$q$));
-  perform pg_temp.deve_falhar('Membro não se marca como embaixador (insert)', pg_temp.tenta('authenticated', a, format($q$insert into public.embaixadores (membro_id, numero_vaga) values (%L, 1)$q$, a)));
-  perform pg_temp.deve_falhar('Membro não altera embaixadores (update)', pg_temp.tenta('authenticated', a, $q$update public.embaixadores set numero_vaga = 1$q$));
-  perform pg_temp.deve_falhar('Membro não libera vaga de embaixador', pg_temp.tenta('authenticated', a, format($q$select public.liberar_vaga_embaixador(%L, 'teste')$q$, a)));
-  perform pg_temp.deve_falhar('Membro não muda a configuração dos embaixadores', pg_temp.tenta('authenticated', a, $q$select public.salvar_config_embaixadores(now(), now() + interval '30 days', 999, now() + interval '90 days', 0)$q$));
-  perform pg_temp.deve_falhar('Membro não altera config direto', pg_temp.tenta('authenticated', a, $q$update public.config_embaixadores set vagas_total = 999$q$));
+  perform pg_temp.deve_falhar('Membro não se marca como promotor (insert)', pg_temp.tenta('authenticated', a, format($q$insert into public.promotores (membro_id, numero_vaga) values (%L, 1)$q$, a)));
+  perform pg_temp.deve_falhar('Membro não altera promotores (update)', pg_temp.tenta('authenticated', a, $q$update public.promotores set numero_vaga = 1$q$));
+  perform pg_temp.deve_falhar('Membro não libera vaga de promotor', pg_temp.tenta('authenticated', a, format($q$select public.liberar_vaga_promotor(%L, 'teste')$q$, a)));
+  perform pg_temp.deve_falhar('Membro não muda a configuração dos promotores', pg_temp.tenta('authenticated', a, $q$select public.salvar_config_promotores(now(), now() + interval '30 days', 999, now() + interval '90 days', 0)$q$));
+  perform pg_temp.deve_falhar('Membro não altera config direto', pg_temp.tenta('authenticated', a, $q$update public.config_promotores set vagas_total = 999$q$));
   perform pg_temp.deve_falhar('Membro não define "quem convidou"', pg_temp.tenta('authenticated', a, format($q$select public.definir_convidado_por(%L, %L)$q$, b, a)));
   perform pg_temp.deve_falhar('Membro não roda limpeza de cadastros', pg_temp.tenta('authenticated', a, 'select public.liberar_cadastros_pendentes(1)'));
   perform pg_temp.deve_falhar('Membro não promove a gestor por SQL', pg_temp.tenta('authenticated', a, $q$select interno.promover_a_gestor('a@t.com')$q$));
@@ -232,10 +232,10 @@ begin
   perform pg_temp.deve_falhar('Gestor não pode ser apontado como convidador', pg_temp.tenta('authenticated', g, format($q$select public.definir_convidado_por(%L, %L)$q$, b, g)));
   perform pg_temp.registra('Novo código criado pelo gestor funciona no cadastro', pg_temp.cadastra(gen_random_uuid(), 'novo@t.com', pg_temp.meta(novo_cod, adulto)) is null);
 
-  -- ================================================================ EMBAIXADORES: abrir a fase (limite de 2 vagas para o teste)
-  perform pg_temp.deve_falhar('Gestor não aceita fim antes do início', pg_temp.tenta('authenticated', g, $q$select public.salvar_config_embaixadores(now(), now() - interval '1 day', 2, now() + interval '90 days', 2)$q$));
-  perform pg_temp.registra('Gestor abre a fase de embaixadores (2 vagas)',
-    pg_temp.tenta('authenticated', g, $q$select public.salvar_config_embaixadores(now() - interval '1 hour', now() + interval '30 days', 2, now() + interval '90 days', 2)$q$) is null);
+  -- ================================================================ PROMOTORES: abrir a fase (limite de 2 vagas para o teste)
+  perform pg_temp.deve_falhar('Gestor não aceita fim antes do início', pg_temp.tenta('authenticated', g, $q$select public.salvar_config_promotores(now(), now() - interval '1 day', 2, now() + interval '90 days', 2)$q$));
+  perform pg_temp.registra('Gestor abre a fase de promotores (2 vagas)',
+    pg_temp.tenta('authenticated', g, $q$select public.salvar_config_promotores(now() - interval '1 hour', now() + interval '30 days', 2, now() + interval '90 days', 2)$q$) is null);
   -- As vagas seguem a ORDEM DO PRÉ-CADASTRO (feito pelo visitante), não a ordem do cadastro final.
   perform pg_temp.registra('Pré-cadastros 1, 2 e 3 recebidos (visitante)',
     pg_temp.pre(pg_temp.dados_pre('d1@t.com', adulto)) is null and pg_temp.pre(pg_temp.dados_pre('d2@t.com', adulto)) is null
@@ -251,40 +251,40 @@ begin
   perform pg_temp.registra('Ativação gerou os 3 convites individuais', cod1 ~ '^[0-9A-F]{4}-' and cod2 ~ '^[0-9A-F]{4}-' and cod3 ~ '^[0-9A-F]{4}-', coalesce(cod1, '') || coalesce(cod3, ''));
   perform pg_temp.registra('Cadastro 1 com convite individual', pg_temp.cadastra(d1, 'd1@t.com', pg_temp.meta(cod1, adulto), now(), false) is null);
   perform pg_temp.registra('Cadastro 2 com convite individual', pg_temp.cadastra(d2, 'd2@t.com', pg_temp.meta(cod2, adulto), now(), false) is null);
-  perform pg_temp.registra('Cadastro 3 (3º da fila, vagas esgotadas) entra sem vaga de embaixador', pg_temp.cadastra(d3, 'd3@t.com', pg_temp.meta(cod3, adulto), now(), false) is null);
+  perform pg_temp.registra('Cadastro 3 (3º da fila, vagas esgotadas) entra sem vaga de promotor', pg_temp.cadastra(d3, 'd3@t.com', pg_temp.meta(cod3, adulto), now(), false) is null);
   perform pg_temp.registra('Vagas dadas pela ORDEM DO PRÉ-CADASTRO: #1 e #2, e o 3º sem vaga',
-    (select string_agg(numero_vaga::text, ',' order by numero_vaga) from public.embaixadores where liberada_em is null) = '1,2'
-    and not exists (select 1 from public.embaixadores where membro_id = d3)
-    and (select membro_id from public.embaixadores where numero_vaga = 1) = d1);
-  perform pg_temp.registra('Contador público: 2 de 2', pg_temp.valor('anon', null, 'select public.contador_embaixadores()::text') like '%"preenchidas": 2%' and pg_temp.valor('anon', null, 'select public.contador_embaixadores()::text') like '%"total": 2%');
-  perform pg_temp.deve_falhar('Gestor não reduz o total abaixo das vagas ocupadas', pg_temp.tenta('authenticated', g, $q$select public.salvar_config_embaixadores(now() - interval '1 hour', now() + interval '30 days', 1, now() + interval '90 days', 2)$q$));
+    (select string_agg(numero_vaga::text, ',' order by numero_vaga) from public.promotores where liberada_em is null) = '1,2'
+    and not exists (select 1 from public.promotores where membro_id = d3)
+    and (select membro_id from public.promotores where numero_vaga = 1) = d1);
+  perform pg_temp.registra('Contador público: 2 de 2', pg_temp.valor('anon', null, 'select public.contador_promotores()::text') like '%"preenchidas": 2%' and pg_temp.valor('anon', null, 'select public.contador_promotores()::text') like '%"total": 2%');
+  perform pg_temp.deve_falhar('Gestor não reduz o total abaixo das vagas ocupadas', pg_temp.tenta('authenticated', g, $q$select public.salvar_config_promotores(now() - interval '1 hour', now() + interval '30 days', 1, now() + interval '90 days', 2)$q$));
 
   -- exclusão de conta: a vaga NÃO é liberada sozinha
-  perform pg_temp.registra('Embaixador exclui a própria conta', pg_temp.tenta('authenticated', d1, 'select public.excluir_minha_conta()') is null);
+  perform pg_temp.registra('Promotor exclui a própria conta', pg_temp.tenta('authenticated', d1, 'select public.excluir_minha_conta()') is null);
   perform pg_temp.registra('Conta excluída: perfil anonimizado e inativo',
     (select nome = 'Ex-membro' and not ativo and anonimizado_em is not null and estuda_ou_faz = '' from public.membros where id = d1));
   perform pg_temp.registra('Conta excluída: dados privados apagados e login removido',
     not exists (select 1 from public.membros_privado where membro_id = d1) and not exists (select 1 from auth.users where id = d1));
-  perform pg_temp.registra('Conta excluída: a vaga de embaixador NÃO foi liberada automaticamente',
-    exists (select 1 from public.embaixadores where membro_id = d1 and liberada_em is null)
-    and pg_temp.valor('anon', null, 'select public.contador_embaixadores()::text') like '%"preenchidas": 2%');
+  perform pg_temp.registra('Conta excluída: a vaga de promotor NÃO foi liberada automaticamente',
+    exists (select 1 from public.promotores where membro_id = d1 and liberada_em is null)
+    and pg_temp.valor('anon', null, 'select public.contador_promotores()::text') like '%"preenchidas": 2%');
   perform pg_temp.deve_falhar('Conta excluída não consegue mais agir (sessão antiga)', pg_temp.tenta('authenticated', d1, 'select public.atualizar_meu_perfil(''{"nome":"Volta"}'')'));
 
   -- gestor libera a vaga; ela volta a ficar disponível enquanto a fase está aberta
-  perform pg_temp.deve_falhar('Liberar vaga exige motivo', pg_temp.tenta('authenticated', g, format($q$select public.liberar_vaga_embaixador(%L, '')$q$, d1)));
-  perform pg_temp.deve_falhar('Liberar vaga de quem não tem vaga', pg_temp.tenta('authenticated', g, format($q$select public.liberar_vaga_embaixador(%L, 'teste de erro')$q$, d3)));
+  perform pg_temp.deve_falhar('Liberar vaga exige motivo', pg_temp.tenta('authenticated', g, format($q$select public.liberar_vaga_promotor(%L, '')$q$, d1)));
+  perform pg_temp.deve_falhar('Liberar vaga de quem não tem vaga', pg_temp.tenta('authenticated', g, format($q$select public.liberar_vaga_promotor(%L, 'teste de erro')$q$, d3)));
   perform pg_temp.registra('Gestor libera a vaga de quem excluiu a conta',
-    pg_temp.valor('authenticated', g, format($q$select public.liberar_vaga_embaixador(%L, 'Excluiu a conta')::text$q$, d1)) = '1');
+    pg_temp.valor('authenticated', g, format($q$select public.liberar_vaga_promotor(%L, 'Excluiu a conta')::text$q$, d1)) = '1');
   perform pg_temp.registra('Liberação ficou na auditoria com motivo',
-    (select count(*) from public.auditoria_gestao where acao = 'liberar_vaga_embaixador' and detalhes ->> 'motivo' = 'Excluiu a conta') = 1);
-  perform pg_temp.registra('Contador público volta para 1 de 2', pg_temp.valor('anon', null, 'select public.contador_embaixadores()::text') like '%"preenchidas": 1%');
+    (select count(*) from public.auditoria_gestao where acao = 'liberar_vaga_promotor' and detalhes ->> 'motivo' = 'Excluiu a conta') = 1);
+  perform pg_temp.registra('Contador público volta para 1 de 2', pg_temp.valor('anon', null, 'select public.contador_promotores()::text') like '%"preenchidas": 1%');
   perform pg_temp.pre(pg_temp.dados_pre('d4@t.com', adulto));
   select id into pc4 from public.pre_cadastros where email = 'd4@t.com';
   cod4 := pg_temp.valor('authenticated', g, format($q$select (public.ativar_pre_cadastro(%L, 'completo', true)) ->> 'codigo'$q$, pc4));
   txt := pg_temp.cadastra(d4, 'd4@t.com', pg_temp.meta(cod4, adulto));
-  perform pg_temp.registra('Próximo da fila ocupa a vaga liberada (#1)', txt is null and (select numero_vaga from public.embaixadores where membro_id = d4 and liberada_em is null) = 1, coalesce(txt, ''));
+  perform pg_temp.registra('Próximo da fila ocupa a vaga liberada (#1)', txt is null and (select numero_vaga from public.promotores where membro_id = d4 and liberada_em is null) = 1, coalesce(txt, ''));
   txt := interno.promover_a_gestor('d4@t.com');
-  perform pg_temp.registra('Promover a gestor libera a vaga que a pessoa ocupava', txt like 'ok:%' and not exists (select 1 from public.embaixadores where membro_id = d4 and liberada_em is null), txt);
+  perform pg_temp.registra('Promover a gestor libera a vaga que a pessoa ocupava', txt like 'ok:%' and not exists (select 1 from public.promotores where membro_id = d4 and liberada_em is null), txt);
 
   -- ================================================================ LIMPEZA DE CADASTROS NÃO CONFIRMADOS
   select usos into n from public.convites where codigo = 'TESTE-CONV-0001';
@@ -575,7 +575,7 @@ begin
     perform pg_temp.deve_falhar('Inativo não confirma presença', pg_temp.tenta('authenticated', ina, format('select public.confirmar_presenca(%L)', evo)));
     perform pg_temp.registra('Inativo não lê membros pela API (RLS devolve 0 linhas)', pg_temp.valor('authenticated', ina, 'select count(*)::text from public.membros') = '0');
     perform pg_temp.registra('Inativo não lê config da plataforma nem temporadas (0 linhas)',
-      pg_temp.valor('authenticated', ina, 'select (select count(*) from public.config_plataforma) + (select count(*) from public.temporadas) + (select count(*) from public.config_embaixadores)') = '0');
+      pg_temp.valor('authenticated', ina, 'select (select count(*) from public.config_plataforma) + (select count(*) from public.temporadas) + (select count(*) from public.config_promotores)') = '0');
     perform pg_temp.registra('Inativo consegue ver a própria situação (meu_acesso) com mensagem clara',
       pg_temp.valor('authenticated', ina, 'select public.meu_acesso()::text') like '%"status": "inativo"%'
       and pg_temp.valor('authenticated', ina, 'select public.meu_acesso()::text') like '%inativo%Seus dados e seu histórico estão guardados%');
@@ -619,7 +619,7 @@ begin
     perform pg_temp.deve_falhar('Membro não lê a tabela de acessos (nem a própria linha, com dados de gateway)', (select case when pg_temp.valor('authenticated', bas, 'select count(*)::text from public.acessos') = '0' then 'ok' end));
     perform pg_temp.deve_falhar('Membro não edita planos (preços e descontos)', pg_temp.tenta('authenticated', bas, 'select public.salvar_plano(''completo'', ''{"preco_centavos":1}'')'));
     perform pg_temp.deve_falhar('Membro não edita planos (update direto)', pg_temp.tenta('authenticated', bas, 'update public.planos set preco_centavos = 1'));
-    perform pg_temp.deve_falhar('Membro não edita a configuração de acesso', pg_temp.tenta('authenticated', bas, 'select public.salvar_config_acesso(''{"desconto_embaixador_pct":0}'')'));
+    perform pg_temp.deve_falhar('Membro não edita a configuração de acesso', pg_temp.tenta('authenticated', bas, 'select public.salvar_config_acesso(''{"desconto_promotor_pct":0}'')'));
     perform pg_temp.deve_falhar('Membro não define preço de evento', pg_temp.tenta('authenticated', bas, format('select public.definir_preco_evento(%L, 1)', evo)));
     perform pg_temp.deve_falhar('Membro não lista acessos', pg_temp.tenta('authenticated', bas, 'select public.listar_acessos()'));
     perform pg_temp.deve_falhar('Membro não aplica fim de teste', pg_temp.tenta('authenticated', bas, 'select public.aplicar_fim_de_teste()'));
@@ -659,7 +659,7 @@ begin
 
     -- ---------------------------------------------------------------- ORDEM DAS VAGAS: não pula sem descartar
     perform pg_temp.registra('Gestor amplia as vagas para 5 (para testar a fila)',
-      pg_temp.tenta('authenticated', g, $q$select public.salvar_config_embaixadores(now() - interval '1 hour', now() + interval '30 days', 5, now() + interval '90 days', 2)$q$) is null);
+      pg_temp.tenta('authenticated', g, $q$select public.salvar_config_promotores(now() - interval '1 hour', now() + interval '30 days', 5, now() + interval '90 days', 2)$q$) is null);
     perform pg_temp.pre(pg_temp.dados_pre('o1@t.com', adulto)); perform pg_temp.pre(pg_temp.dados_pre('o2@t.com', adulto)); perform pg_temp.pre(pg_temp.dados_pre('o3@t.com', adulto));
     select id into po1 from public.pre_cadastros where email = 'o1@t.com';
     select id into po2 from public.pre_cadastros where email = 'o2@t.com';
@@ -679,7 +679,7 @@ begin
       txt is null and (select ordem from public.pre_cadastros where email = 'o1@t.com' and status = 'novo') > (select ordem from public.pre_cadastros where id = po3), coalesce(txt, ''));
     j2 := pg_temp.valor('anon', null, 'select public.lp_status()::text')::jsonb;
     perform pg_temp.registra('lp_status e contador batem (restantes = total - preenchidas)',
-      (j2 ->> 'vagas_restantes')::integer = (pg_temp.valor('anon', null, $q$select (public.contador_embaixadores() ->> 'total')::integer - (public.contador_embaixadores() ->> 'preenchidas')::integer$q$))::integer
+      (j2 ->> 'vagas_restantes')::integer = (pg_temp.valor('anon', null, $q$select (public.contador_promotores() ->> 'total')::integer - (public.contador_promotores() ->> 'preenchidas')::integer$q$))::integer
       and (j2 ->> 'aberto')::boolean, j2::text);
 
     -- ---------------------------------------------------------------- VALIDAÇÕES do pré-cadastro (visitante)
@@ -734,7 +734,7 @@ begin
     update public.config_acesso set limite_pre_cadastro_dia = 500;
 
     -- ---------------------------------------------------------------- fechamento automático pela data
-    update public.config_embaixadores set cadastro_fim = now() - interval '1 hour';
+    update public.config_promotores set cadastro_fim = now() - interval '1 hour';
     perform pg_temp.registra('Depois da data, o formulário recusa com mensagem clara', pg_temp.pre(pg_temp.dados_pre('tarde@t.com', adulto)) like '%encerradas%', coalesce(pg_temp.pre(pg_temp.dados_pre('tarde@t.com', adulto)), 'aceitou'));
     perform pg_temp.registra('lp_status mostra fechado', pg_temp.valor('anon', null, $q$select (public.lp_status() ->> 'aberto')$q$) = 'false');
     perform pg_temp.registra('Nada foi gravado depois do fechamento', not exists (select 1 from public.pre_cadastros where email = 'tarde@t.com'));
@@ -746,14 +746,14 @@ begin
       txt is null
       and (select nome is null and email is null and whatsapp is null and data_nascimento is null and anonimizado_em is not null and status = 'descartado' from public.pre_cadastros where id = po3));
     update public.pre_cadastros set criado_em = now() - interval '200 days' where id = po2;
-    update public.config_embaixadores set cadastro_fim = now() - interval '150 days';
+    update public.config_promotores set cadastro_fim = now() - interval '150 days';
     update public.config_acesso set retencao_pre_cadastro_dias = 90;
     perform pg_temp.deve_falhar('Membro não roda a limpeza de retenção', pg_temp.tenta('authenticated', a, 'select public.limpar_pre_cadastros()'));
     txt := pg_temp.valor('authenticated', g, 'select public.limpar_pre_cadastros()::text');
     perform pg_temp.registra('Limpeza de retenção anonimiza quem não converteu depois do prazo',
       (select anonimizado_em is not null and email is null from public.pre_cadastros where id = po2)
       and (select status = 'concluido' and anonimizado_em is null and email = 'ind@t.com' from public.pre_cadastros where id = pci), coalesce(txt, ''));
-    update public.config_embaixadores set cadastro_fim = now() + interval '30 days';
+    update public.config_promotores set cadastro_fim = now() + interval '30 days';
 
     -- ---------------------------------------------------------------- plano efetivo, teste, desativação e reativação
     txt := pg_temp.tenta('authenticated', g, format($q$select public.definir_acesso(%L, jsonb_build_object('teste_completo_ate', (now() + interval '1 day')::text))$q$, bas));
@@ -822,28 +822,28 @@ begin
     perform pg_temp.registra('Gestor define o preço de um evento', pg_temp.tenta('authenticated', g, format('select public.definir_preco_evento(%L, 10000)', evp)) is null);
     perform pg_temp.registra('Completo comum: desconto do plano (10%) no evento pago (preço final 9000)',
       pg_temp.valor('authenticated', a, format($q$select (public.get_evento(%L)) ->> 'preco_final_centavos'$q$, evp)) = '9000');
-    perform pg_temp.registra('meu_desconto do Completo comum: eventos 10, loja 15, mensalidade 0, sem embaixador',
+    perform pg_temp.registra('meu_desconto do Completo comum: eventos 10, loja 15, mensalidade 0, sem promotor',
       pg_temp.valor('authenticated', a, 'select public.meu_desconto()::text') like '%"loja_pct": 15%' and pg_temp.valor('authenticated', a, 'select public.meu_desconto()::text') like '%"mensalidade_pct": 0%'
-      and pg_temp.valor('authenticated', a, 'select public.meu_desconto()::text') like '%"embaixador": false%');
-    perform pg_temp.registra('Embaixador: 40% na mensalidade e vale o MAIOR (não soma) em loja e eventos',
+      and pg_temp.valor('authenticated', a, 'select public.meu_desconto()::text') like '%"promotor": false%');
+    perform pg_temp.registra('Promotor: 40% na mensalidade e vale o MAIOR (não soma) em loja e eventos',
       pg_temp.valor('authenticated', d2, 'select public.meu_desconto()::text') like '%"eventos_pct": 40%' and pg_temp.valor('authenticated', d2, 'select public.meu_desconto()::text') like '%"loja_pct": 40%'
       and pg_temp.valor('authenticated', d2, 'select public.meu_desconto()::text') like '%"mensalidade_pct": 40%'
       and pg_temp.valor('authenticated', d2, format($q$select (public.get_evento(%L)) ->> 'preco_final_centavos'$q$, evp)) = '6000');
-    perform pg_temp.registra('Se o desconto do plano passa o de embaixador, vale o do plano (maior, sem somar)',
+    perform pg_temp.registra('Se o desconto do plano passa o de promotor, vale o do plano (maior, sem somar)',
       pg_temp.tenta('authenticated', g, $q$select public.salvar_plano('completo', '{"desconto_loja_pct":60}')$q$) is null
       and pg_temp.valor('authenticated', d2, 'select public.meu_desconto()::text') like '%"loja_pct": 60%');
     perform pg_temp.tenta('authenticated', g, $q$select public.salvar_plano('completo', '{"desconto_loja_pct":15}')$q$);
     perform pg_temp.registra('Básico não tem desconto de plano na loja nem em eventos', pg_temp.valor('authenticated', bas, 'select public.meu_desconto()::text') like '%"loja_pct": 0%' and pg_temp.valor('authenticated', bas, 'select public.meu_desconto()::text') like '%"eventos_pct": 0%');
-    perform pg_temp.registra('Gestor muda o desconto de embaixador por configuração (sem tocar no código)',
-      pg_temp.tenta('authenticated', g, $q$select public.salvar_config_acesso('{"desconto_embaixador_pct":50}')$q$) is null
+    perform pg_temp.registra('Gestor muda o desconto de promotor por configuração (sem tocar no código)',
+      pg_temp.tenta('authenticated', g, $q$select public.salvar_config_acesso('{"desconto_promotor_pct":50}')$q$) is null
       and pg_temp.valor('authenticated', d2, 'select public.meu_desconto()::text') like '%"mensalidade_pct": 50%');
-    perform pg_temp.tenta('authenticated', g, $q$select public.salvar_config_acesso('{"desconto_embaixador_pct":40}')$q$);
-    perform pg_temp.deve_falhar('Configuração com valor inválido é recusada', pg_temp.tenta('authenticated', g, $q$select public.salvar_config_acesso('{"desconto_embaixador_pct":150}')$q$));
+    perform pg_temp.tenta('authenticated', g, $q$select public.salvar_config_acesso('{"desconto_promotor_pct":40}')$q$);
+    perform pg_temp.deve_falhar('Configuração com valor inválido é recusada', pg_temp.tenta('authenticated', g, $q$select public.salvar_config_acesso('{"desconto_promotor_pct":150}')$q$));
     perform pg_temp.deve_falhar('Configuração com campo desconhecido é recusada', pg_temp.tenta('authenticated', g, $q$select public.salvar_config_acesso('{"x":1}')$q$));
-    perform pg_temp.registra('Quem perde o título de embaixador perde o desconto',
-      pg_temp.tenta('authenticated', g, format($q$select public.liberar_vaga_embaixador(%L, 'Não cumpriu o mínimo')$q$, d2)) is null
+    perform pg_temp.registra('Quem perde o título de promotor perde o desconto',
+      pg_temp.tenta('authenticated', g, format($q$select public.liberar_vaga_promotor(%L, 'Não cumpriu o mínimo')$q$, d2)) is null
       and pg_temp.valor('authenticated', d2, 'select public.meu_desconto()::text') like '%"mensalidade_pct": 0%'
-      and pg_temp.valor('authenticated', d2, 'select public.meu_desconto()::text') like '%"embaixador": false%');
+      and pg_temp.valor('authenticated', d2, 'select public.meu_desconto()::text') like '%"promotor": false%');
   end;
 
   -- ================================================================ RELATÓRIO
