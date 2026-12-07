@@ -45,6 +45,24 @@ o que o teste criou (usuários de teste, convites, etc.). Se aparecer `0 FALHARA
 Depois das fases 1 a 4, configure o que depende do painel: [`docs/configuracao-painel.md`](docs/configuracao-painel.md)
 (autenticação, e-mail pelo Gmail e modelos de e-mail).
 
+## Regra de ouro das migrations (valerá assim que houver membros reais)
+
+Hoje o banco está vazio e as migrations podem ser reaplicadas à vontade. **Depois que existirem membros reais, vale:**
+
+1. **Nenhuma migration apaga dados.** Isto já é verdade nas fases entregues: os únicos `drop` existentes são
+   `drop policy if exists` e `drop trigger if exists` (o Postgres não tem "create or replace" para eles, então
+   removemos e recriamos a regra dentro da mesma transação). **Nenhuma** migration derruba tabela, coluna, tipo ou
+   schema, e nenhuma contém `delete`/`truncate` fora de funções que só rodam quando um usuário autorizado as chama.
+2. **Migrations novas só acrescentam ou alteram** (`create table`, `add column`, `create or replace function`,
+   novas políticas). Mudou o formato de algo? Crie a coluna nova, migre os dados em passos e só depois, com
+   autorização explícita, remova a antiga numa migration própria.
+3. **Reaplicar um arquivo antigo é seguro** (idempotente), mas a prática é aplicar só os arquivos novos, em ordem.
+4. **Antes de qualquer migration em produção:** faça o backup manual (seção abaixo).
+5. **Comandos destrutivos** (`drop table`, `delete`, `truncate`) nunca entram em migration sem decisão registrada
+   no commit e aprovação do responsável pelo projeto.
+6. Recriar uma função com `create or replace` **não** muda dados. Se a assinatura mudar, crie a nova e mantenha a antiga
+   até o front parar de usá-la.
+
 ## Como o banco é protegido (resumo)
 
 - **RLS ligado em todas as tabelas.** O navegador só consegue *ler*, e só o que as políticas permitem. Visitante (`anon`)
