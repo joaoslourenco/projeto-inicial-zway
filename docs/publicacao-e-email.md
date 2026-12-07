@@ -126,3 +126,7 @@ Conferir: peça uma recuperação de senha e veja se o link do e-mail abre em `h
 1. **Já:** DNS (passos 1 e 2), AutoSSL, conta FTP, Secrets, e peça o merge → LP no ar.
 2. **Em seguida:** e-mail da HostGator (contato@) e Resend, SMTP no Supabase, Site URL.
 3. **Antes de 01/01/2027:** login e cadastro reais (próxima etapa de código).
+
+## Pendência: CNPJ
+
+Os textos legais (privacidade.html e regulamento.html) usam "ZWAY (projeto em formalização)" e contato@zway.com.br, sem CPF. Quando a empresa for aberta, procure por `CNPJ:` nesses dois arquivos (comentário HTML + trecho `cnpj-pendente`) e preencha razão social e CNPJ.

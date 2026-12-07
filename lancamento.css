@@ -112,3 +112,4 @@ body.lp{background:var(--bg);color:var(--ink);font-family:var(--font);margin:0}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 .lp-counter[hidden],.lp-fechado[hidden],#pre-cadastro form[hidden]{display:none}
+.cnpj-pendente{color:#f4dfa0}

@@ -105,6 +105,12 @@ declare
   n integer; txt text;
   relatorio text; total integer; passou integer; falhou integer;
 begin
+  -- TRAVA DE SEGURANÇA: este teste cria, apaga e dá TRUNCATE em dados de teste. Só roda com o banco SEM dados reais.
+  if (select count(*) from public.membros) + (select count(*) from auth.users) + (select count(*) from public.convites)
+     + (select count(*) from public.pre_cadastros) + (select count(*) from public.eventos) + (select count(*) from public.lancamentos)
+     + (select count(*) from public.acessos) + (select count(*) from public.auditoria_gestao) > 0 then
+    raise exception 'TESTE RECUSADO: o banco já tem dados reais (membros, convites, pré-cadastros, eventos ou lançamentos). Rode este arquivo só em banco vazio ou local.';
+  end if;
   -- ---------------------------------------------------------------- preparação (como dono do banco)
   insert into public.convites (codigo, limite_usos) values ('TESTE-CONV-0001', 50);
   insert into public.convites (codigo, limite_usos, ativo) values ('TESTE-OFF-0001', 5, false);
