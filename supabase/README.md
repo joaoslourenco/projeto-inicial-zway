@@ -1,0 +1,87 @@
+# Banco de dados da ZWAY (Supabase)
+
+Especificação: [`docs/contexto-banco.md`](../docs/contexto-banco.md), `area/data/mock.js` e `area/services/api.js`.
+Branch de trabalho: `supabase-completo`.
+
+> **Repositório público.** Nunca coloque aqui: chave secreta (`service_role`), senha do banco, senha de app do Gmail,
+> tokens de acesso, códigos de convite reais ou e-mails reais. Se precisar de algum segredo localmente, use um arquivo
+> `.env` (já ignorado pelo Git). A URL do projeto e a chave **pública** (`anon`) podem aparecer no front-end: o que
+> protege os dados são as políticas de segurança (RLS) e as funções do banco, não o sigilo dessa chave.
+
+## Estrutura
+
+```
+supabase/
+  migrations/     arquivos numerados por fase (0101, 0102 = fase 1; 02xx = fase 2; ...)
+  verificacao/    consulta de conferência de cada fase (só lê; todas as linhas devem dar ok = true)
+  tests/          seguranca.sql: simula visitante, membro e gestor tentando burlar o sistema
+  emails/         modelos de e-mail em português para colar no painel do Supabase
+  docs/           passo a passo de configuração manual (SMTP do Gmail etc.)
+  seed.sql        dados iniciais e comandos (convite dos fundadores, promover gestores)
+```
+
+## Como aplicar (SQL Editor do painel)
+
+1. Abra o editor: <https://supabase.com/dashboard/project/ldjobmqbfwctgnqarsjt/sql/new>
+2. Cole o conteúdo de **um arquivo por vez**, na ordem abaixo, e clique em **Run**.
+3. O Supabase pode perguntar se você confirma uma "operação destrutiva": isso acontece porque as migrations usam
+   `drop trigger/policy if exists` (para poderem ser reaplicadas). Pode confirmar.
+4. Cada migration roda inteira dentro de uma transação: se der erro, **nada** fica pela metade. Corrija e rode de novo.
+5. As migrations são reaplicáveis: rodar de novo o mesmo arquivo não estraga nada.
+
+### Fase 1 · base (membros, convites, embaixadores, auditoria)
+
+| Ordem | Arquivo | O que faz | Resultado esperado |
+|---|---|---|---|
+| 1 | `migrations/0101_base_estrutura.sql` | tabelas, RLS e permissões | `Success. No rows returned` |
+| 2 | `migrations/0102_base_funcoes.sql` | funções, triggers (cadastro por convite) e permissões de execução | `Success. No rows returned` |
+| 3 | `verificacao/fase1.sql` | confere o que foi criado | tabela com **todas** as linhas `ok = true` |
+| 4 | `tests/seguranca.sql` | tenta burlar o sistema como visitante, membro e gestor | mensagem `RESULTADO: N testes · N OK · 0 FALHARAM` |
+
+**Sobre o passo 4:** o teste termina com um "erro" de propósito. A mensagem do erro é o relatório, e o erro desfaz tudo
+o que o teste criou (usuários de teste, convites, etc.). Se aparecer `0 FALHARAM`, está tudo certo. Se aparecer algum
+`✘`, **não siga para a próxima fase** e me mande o relatório inteiro.
+
+Depois das fases 1 a 4, configure o que depende do painel: [`docs/configuracao-painel.md`](docs/configuracao-painel.md)
+(autenticação, e-mail pelo Gmail e modelos de e-mail).
+
+## Como o banco é protegido (resumo)
+
+- **RLS ligado em todas as tabelas.** O navegador só consegue *ler*, e só o que as políticas permitem. Visitante (`anon`)
+  não lê nenhuma tabela.
+- **Toda escrita é por função** (`criar_convite`, `atualizar_meu_perfil`...). Cada função confere quem chamou
+  (logado, ativo, gestor) antes de agir. Nenhuma regra de pontos, papel ou aprovação depende do navegador.
+- **Dados privados** (e-mail, data de nascimento, responsável) ficam em `membros_privado`: só o próprio membro e os
+  gestores leem. O perfil público (`membros`) não tem esses campos.
+- **Histórico só cresce:** `auditoria_gestao` (e, na fase 2, `lancamentos`) bloqueiam alteração e exclusão por trigger,
+  até para o dono do banco.
+- **Cadastro só com convite válido**, validado dentro do banco (trigger em `auth.users`). Não existe conta sem convite.
+- Aviso do *Security Advisor* do Supabase: as funções `validar_cadastro` e `contador_embaixadores` aparecem como
+  "SECURITY DEFINER executável por anon". É **intencional** (pré-validação do cadastro e contador da landing) e elas só
+  devolvem o mínimo necessário.
+
+## Mensagens de erro
+
+As funções devolvem mensagens em português e um código no `SQLSTATE`:
+`ZW001` dado inválido · `ZW403` sem permissão · `ZW404` não encontrado · `ZW409` conflito.
+
+## Backup manual semanal
+
+O plano gratuito **não** tem backup automático. Toda semana (e antes de aplicar uma migration nova):
+
+1. No painel: **Project Settings → Database → Connection string** e copie a *connection string* (modo *Session pooler*).
+   Ela inclui a senha do banco: guarde só em um arquivo `.env` **fora do Git**, nunca em arquivo versionado.
+2. Com o PostgreSQL instalado (ferramenta `pg_dump`), gere o backup em uma pasta que **não** esteja no repositório
+   (o `.gitignore` já ignora `backups/`, `*.dump` e `*.backup`, mas o ideal é guardar fora do projeto):
+   ```powershell
+   pg_dump "SUA_CONNECTION_STRING" --schema=public --no-owner --format=custom --file="$HOME\zway-backups\banco-$(Get-Date -Format yyyy-MM-dd).dump"
+   ```
+3. Arquivos do Storage (fotos e conteúdo, a partir da fase 5) **não** entram no `pg_dump`: baixe a pasta pelo painel
+   (Storage) ou me peça um script na fase 5.
+4. O backup contém dados pessoais (incluindo menores de idade). Guarde em local protegido e apague cópias antigas.
+5. Teste restaurar de vez em quando em um projeto vazio: backup que nunca foi restaurado não é garantia.
+
+## Atenção: projeto gratuito
+
+Pelo que sei do plano gratuito (confira no painel): projetos **pausam após cerca de 1 semana sem uso**, o Storage tem
+1 GB e não há backup automático. Para uma comunidade em operação, considere o plano Pro quando abrir ao público.
