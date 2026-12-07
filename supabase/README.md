@@ -89,6 +89,47 @@ Convenção: todo `UPDATE` em migration tem `WHERE` explícito (em tabelas de um
 Depois das fases 1 a 5, configure o que depende do painel: [`docs/configuracao-painel.md`](docs/configuracao-painel.md)
 (autenticação, e-mail pelo Gmail e modelos de e-mail).
 
+## Ambientes: teste e real
+
+Há dois projetos Supabase: **zway-teste** (pode ser bagunçado e recriado) e o **real** (`ldjobmqbfwctgnqarsjt`).
+
+**Regra de trabalho:** toda migration nova é aplicada e testada primeiro no zway-teste (migrations + `verificacao/acesso.sql` +
+`tests/seguranca.sql` completo). No projeto real só entra depois de passar, e sempre com aviso prévio ao responsável.
+
+**Apontar o site local para um ou outro:** edite só `config.js` (`const AMBIENTE = 'producao'` ou `'teste'`). As URLs e as chaves
+**públicas** (`sb_publishable_...`) de cada ambiente ficam no objeto `AMBIENTES`. A chave secreta não entra em nenhum arquivo.
+O que vai para a `main` deve ficar sempre em `'producao'`.
+
+**Conectores do Claude Code (um por projeto, cada um preso a um único projeto):**
+
+```sh
+claude mcp add --transport http supabase-zway "https://mcp.supabase.com/mcp?project_ref=<REF_DO_PROJETO_REAL>"
+claude mcp add --transport http supabase-zway-teste "https://mcp.supabase.com/mcp?project_ref=<REF_DO_ZWAY_TESTE>"
+```
+
+O `project_ref` está no painel do projeto em Project Settings > General > Project ID. Depois, dentro do Claude Code, rode `/mcp`
+e autentique cada conector no navegador.
+
+## Restringir o conector do projeto REAL para somente leitura (fazer antes do primeiro convite real)
+
+Objetivo: depois que houver dados reais, o assistente só consegue *ler* o projeto real; qualquer mudança passa pelo teste e é
+aplicada por você (SQL Editor ou CLI) ou com o conector liberado de propósito, por pouco tempo.
+
+1. Remova o conector atual e recrie com o modo leitura (o parâmetro `read_only=true` faz o servidor MCP bloquear as ferramentas
+   de escrita e executar as consultas com um papel de banco só de leitura):
+
+   ```sh
+   claude mcp remove supabase-zway
+   claude mcp add --transport http supabase-zway "https://mcp.supabase.com/mcp?project_ref=<REF_DO_PROJETO_REAL>&read_only=true"
+   ```
+
+2. Rode `/mcp`, autentique de novo e **confirme**: peça ao assistente para tentar `insert` ou `apply_migration` no real; deve ser recusado.
+3. Opcional, reforço: acrescente `&features=database,docs,debugging` para expor só os grupos de ferramentas de que precisa (sem `account`,
+   `branching`, `functions`, `storage`). Confira os nomes dos grupos na documentação atual do MCP do Supabase, que muda com o tempo.
+4. Para aplicar uma migration aprovada no real: pelo SQL Editor do painel (colando o arquivo) ou removendo o `read_only` por um período
+   curto e voltando em seguida. Registre a mudança em `supabase_migrations` (o conector faz isso sozinho com `apply_migration`).
+5. A chave secreta (`service_role`) nunca deve estar em lugar nenhum acessível ao assistente.
+
 ## Regra de ouro das migrations (valerá assim que houver membros reais)
 
 Hoje o banco está vazio e as migrations podem ser reaplicadas à vontade. **Depois que existirem membros reais, vale:**
