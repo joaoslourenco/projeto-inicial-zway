@@ -104,7 +104,7 @@ export const getTemporada = async () => {
   const agora = new Date().toISOString();
   return { id: null, sem_temporada: true, nome: 'Nenhuma temporada ativa', inicio: agora, fim: agora, encerrada: false, dias_restantes: 0, dias_total: 0, progresso: 0, premios: [] };
 };
-export const criarTemporada = d => sb.rpc('criar_temporada', { p_dados: { nome: d.nome, inicio: ISO(d.inicio), fim: ISO(d.fim) } });
+export const criarTemporada = d => sb.rpc('criar_temporada', { p_dados: { nome: d.nome, inicio: ISO(d.inicio), fim: ISO(d.fim), premios: d.premios ?? [] } });
 export const getExtrato = membro => sb.rpc('get_extrato', { p_membro: membro ?? null });
 export const getRanking = (escopo = 'temporada') => sb.rpc('get_ranking', { p_escopo: escopo });
 export const lancarPontos = d => sb.rpc('lancar_pontos', { p_dados: d });

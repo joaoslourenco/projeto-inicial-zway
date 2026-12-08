@@ -17,6 +17,7 @@ export default async function pontosGestao(raiz, ctx) {
           <label class="campo"><span>Nome</span><input name="nome" maxlength="60" required placeholder="Temporada 1"></label>
           <label class="campo"><span>Início</span><input name="inicio" type="datetime-local" required></label>
           <label class="campo"><span>Fim</span><input name="fim" type="datetime-local" required></label>
+          <label class="campo"><span>Prêmios (opcional, um por linha: posições | prêmio)</span><textarea name="premios" rows="3" placeholder="1º lugar | Camiseta ZWAY&#10;2º e 3º | Ingresso para um evento"></textarea></label>
           <button class="button outline" type="submit">Criar temporada</button></form></section>
       <section class="card"><h2 class="card-titulo">Lançar pontos</h2>
         ${membros.length ? `<form id="f-lancar" class="form-grid">
@@ -30,7 +31,7 @@ export default async function pontosGestao(raiz, ctx) {
         ${extrato.length ? `<ul class="lista-limpa extrato">${extrato.map(l => `<li data-id="${esc(l.id)}" class="${l.pontos < 0 ? 'estorno' : ''}${l.estornado ? ' estornado' : ''}"><span><strong>${esc(l.descricao)}</strong><small class="mono">${esc(dataHora(l.criado_em))}${l.estornado ? ' · ESTORNADO' : ''}</small></span><b>${pontosTexto(l.pontos)}</b>${l.pontos > 0 && !l.estornado && l.tipo !== 'presenca' ? '<button class="button outline small" data-estornar>Estornar</button>' : ''}</li>`).join('')}</ul>` : '<p class="vazio">Sem lançamentos.</p>'}</section>`;
     $('#f-temp', raiz)?.addEventListener('submit', async e => {
       e.preventDefault(); const f = new FormData(e.target);
-      try { await api.criarTemporada({ nome: f.get('nome'), inicio: f.get('inicio'), fim: f.get('fim') }); ctx.toast('Temporada criada.'); await desenhar(); } catch (x) { ctx.toast(x.message); }
+      try { await api.criarTemporada({ nome: f.get('nome'), inicio: f.get('inicio'), fim: f.get('fim'), premios: lerPremios(f.get('premios')) }); ctx.toast('Temporada criada.'); await desenhar(); } catch (x) { ctx.toast(x.message); }
     });
     $('[name=membro_id]', raiz)?.addEventListener('change', e => { alvo = e.target.value; desenhar(); });
     $('#f-lancar', raiz)?.addEventListener('submit', async e => {
@@ -46,4 +47,12 @@ export default async function pontosGestao(raiz, ctx) {
     }));
   }
   await desenhar();
+}
+
+// "1º lugar | Camiseta" (uma por linha) -> [{ posicoes, premio }]
+function lerPremios(texto) {
+  return String(texto || '').split(String.fromCharCode(10)).map(l => l.trim()).filter(Boolean).map(l => {
+    const [posicoes, ...resto] = l.split('|');
+    return { posicoes: posicoes.trim(), premio: resto.join('|').trim() };
+  });
 }

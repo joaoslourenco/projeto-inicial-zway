@@ -14,8 +14,12 @@
 2. Authentication → SMTP: **Resend** (host `smtp.resend.com`, porta 465, usuário `resend`, senha = API key do Resend; remetente de um domínio verificado: SPF/DKIM/DMARC no DNS). Depois, Authentication → Rate Limits: suba o limite de e-mails por hora (o padrão é muito baixo).
 3. Authentication → Providers → Email: **Confirm email** ligado. Colar os modelos de `supabase/emails/`.
 4. Proteção contra senhas vazadas ligada (se o plano permitir).
-5. Rodar a migration 0321 já está feito no real. Nada de banco novo para abrir a área.
-6. GitHub → Variables: `DEPLOY_ENABLED` ainda desligada até o go; secrets do FTP já conferidos.
+5. **Aplicar no banco real a migration `0341_checkin_retroativo.sql`** (única pendente; as 0301/0311/0321 já estão lá). Passo a passo em
+   `supabase/docs/aplicar-migration-no-real.md`: abra o SQL Editor do projeto real, cole o arquivo inteiro, Run. É só a função
+   `fazer_checkin` recriada (não mexe em dados). Depois me avise: eu confiro em modo leitura (a função deve conter `least(now(), e.fim)`),
+   ou você mesmo roda: `select pg_get_functiondef('public.fazer_checkin(uuid, uuid)'::regprocedure) like '%least(now(), e.fim)%';` → `true`.
+6. Criar temporada e eventos: **não são criados antes**; os gestores fazem pelo painel (veja `guia-gestor.md`).
+7. GitHub → Variables: `DEPLOY_ENABLED` ainda desligada até o go; secrets do FTP já conferidos.
 
 **Teste ponta a ponta com SMTP real no zway-teste (antes de ligar no real)** — peça-me quando o SMTP do teste estiver configurado; eu rodo: cadastro por convite → e-mail chega → confirmar → login; recuperação de senha → link volta para a área → nova senha; e-mail de pré-cadastro. (Até agora só o login, o perfil e a gestão foram testados; o cadastro esbarrou no limite de e-mails do envio padrão.)
 

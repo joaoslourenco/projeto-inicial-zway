@@ -44,13 +44,15 @@ export default async function ranking(raiz, ctx) {
 
   function desenhar() {
     $$('[data-aba]', raiz).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.aba === aba)));
-    $('#ranking-explica', raiz).textContent = aba === 'temporada'
+    $('#ranking-explica', raiz).textContent = aba === 'temporada' && temporada.sem_temporada
+      ? 'A temporada ainda não começou. Novos encontros em breve: assim que a agenda for definida, os pontos começam a valer aqui.'
+      : aba === 'temporada'
       ? `Pontos ganhos em ${temporada.nome}. Define o ranking e os prêmios da temporada.`
       : 'Soma de todos os pontos desde que a pessoa entrou. Define o nível de cada membro.';
     const lista = listas[aba];
     $('#ranking-itens', raiz).innerHTML = lista.length
       ? lista.map(r => linhaRanking(r, eu.id)).join('')
-      : '<li class="vazio">Ainda não há membros no ranking.</li>';
+      : '<li class="vazio">Ainda não há pontos por aqui. Novos encontros em breve.</li>';
   }
   raiz.addEventListener('click', e => {
     const b = e.target.closest('[data-aba]');

@@ -1127,6 +1127,48 @@ begin
   -- ##### FIM ESTRATEGIA (0321) ###########################################################################
 
 
+  -- ##### INICIO ESTRATEGIA (0341) #####################################################################
+  -- Bloco AUTOSSUFICIENTE: check-in retroativo cai na temporada da data do evento (0341).
+  declare
+    rg uuid := gen_random_uuid(); rm uuid := gen_random_uuid(); r1 timestamptz := timestamptz '2020-01-01 00:00:00+00';
+    t1 text; t2 text; ev text; tx text; evf timestamptz := timestamptz '2020-02-10 21:00:00+00'; ck text; occ timestamptz; pts integer;
+  begin
+    insert into public.convites (codigo, limite_usos) values ('TESTE-RETRO-0001', 50);
+    perform pg_temp.cadastra(rg, 'retro_g@t.com', pg_temp.meta('TESTE-RETRO-0001', adulto));
+    perform interno.promover_a_gestor('retro_g@t.com');
+    perform pg_temp.cadastra(rm, 'retro_m@t.com', pg_temp.meta('TESTE-RETRO-0001', adulto));   -- conta criada DEPOIS do evento
+    t1 := pg_temp.valor('authenticated', rg, $q$select public.criar_temporada('{"nome":"Retro T1","inicio":"2020-01-01T00:00:00Z","fim":"2020-03-31T23:59:59Z"}'::jsonb) ->> 'id'$q$);
+    t2 := pg_temp.valor('authenticated', rg, $q$select public.criar_temporada('{"nome":"Retro T2","inicio":"2020-04-01T00:00:00Z","fim":"2020-06-30T23:59:59Z"}'::jsonb) ->> 'id'$q$);
+    perform pg_temp.registra('R · gestor cria temporadas em datas passadas', t1 not like 'ERRO%' and t2 not like 'ERRO%', coalesce(t1, '') || ' / ' || coalesce(t2, ''));
+    ev := pg_temp.valor('authenticated', rg, format($q$select public.salvar_evento(%L::jsonb) ->> 'id'$q$,
+      jsonb_build_object('titulo','Pelada retroativa','tipo','esporte','inicio',evf - interval '2 hours','fim',evf,'pontos',20)::text));
+    perform pg_temp.registra('R · gestor cria evento que já aconteceu', ev not like 'ERRO%', ev);
+    ck := pg_temp.valor('authenticated', rg, format($q$select public.fazer_checkin(%L, %L) ->> 'pontos'$q$, ev, rm));
+    perform pg_temp.registra('R · gestor lança presença retroativa de quem criou a conta depois do evento', ck = '20', ck);
+    select ocorrido_em, pontos into occ, pts from public.lancamentos where membro_id = rm and tipo = 'presenca';
+    perform pg_temp.registra('R · o ponto ocorreu na data do evento (fim), não hoje', occ = evf, occ::text);
+    perform pg_temp.registra('R · conta como pontos da Temporada certa (a que cobre a data do evento)',
+      (select pontos from interno.ranking_linhas(r1, timestamptz '2020-03-31 23:59:59+00') where membro_id = rm) = 20);
+    perform pg_temp.registra('R · NÃO conta na temporada seguinte nem na de hoje',
+      (select pontos from interno.ranking_linhas(timestamptz '2020-04-01+00', timestamptz '2020-06-30 23:59:59+00') where membro_id = rm) = 0
+      and (select pontos from interno.ranking_linhas(now() - interval '30 days', now()) where membro_id = rm) = 0);
+    perform pg_temp.registra('R · continua no ranking geral', (select pontos from interno.ranking_linhas(null, null) where membro_id = rm) = 20);
+    tx := pg_temp.valor('authenticated', rg, format($q$select (public.desfazer_checkin(%L, %L) ->> 'estorno_id')$q$, ev, rm));
+    perform pg_temp.registra('R · desfazer o check-in retroativo estorna na MESMA temporada',
+      tx is not null and tx not like 'ERRO%'
+      and (select pontos from interno.ranking_linhas(r1, timestamptz '2020-03-31 23:59:59+00') where membro_id = rm) = 0
+      and (select ocorrido_em from public.lancamentos where id = tx::uuid) = evf,
+      coalesce(tx, 'nulo'));
+    perform pg_temp.deve_falhar('R · membro não faz check-in retroativo', pg_temp.tenta('authenticated', rm, format($q$select public.fazer_checkin(%L, %L)$q$, ev, rm)));
+    -- evento FUTURO: o ponto não pode ser datado no futuro
+    ev := pg_temp.valor('authenticated', rg, format($q$select public.salvar_evento(%L::jsonb) ->> 'id'$q$,
+      jsonb_build_object('titulo','Evento de amanhã','tipo','debate','inicio',now() + interval '1 day','fim',now() + interval '1 day 2 hours','pontos',10)::text));
+    perform pg_temp.valor('authenticated', rg, format($q$select public.fazer_checkin(%L, %L) ->> 'pontos'$q$, ev, rm));
+    perform pg_temp.registra('R · check-in de evento futuro nunca fica datado no futuro',
+      (select max(ocorrido_em) from public.lancamentos where membro_id = rm and evento_id = ev::uuid and tipo = 'presenca') <= now());
+  end;
+  -- ##### FIM ESTRATEGIA (0341) ###########################################################################
+
   -- ================================================================ RELATÓRIO
   select count(*), count(*) filter (where ok), count(*) filter (where not ok) into total, passou, falhou from pg_temp.resultado_testes;
   select string_agg(case when ok then '  ✔ ' || descricao else '  ✘ ' || descricao || '  →  ' || coalesce(detalhe, '') end, E'\n' order by ordem) into relatorio from pg_temp.resultado_testes;

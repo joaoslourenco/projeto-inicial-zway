@@ -88,7 +88,7 @@ export default async function calendario(raiz, ctx, params) {
     const atuais = aba === 'proximos' ? proximos : passados;
     lista.innerHTML = atuais.length
       ? agruparPorMes(atuais).map(g => `<section class="grupo-mes"><h2 class="mono grupo-titulo">${esc(g.rotulo)}</h2><div class="grupo-eventos">${g.itens.map(ev => cartaoEvento(ev, alvoId)).join('')}</div></section>`).join('')
-      : `<div class="estado"><p>${aba === 'proximos' ? 'Nenhum evento marcado por enquanto.' : 'Ainda não há eventos passados.'}</p></div>`;
+      : `<div class="estado"><p>${aba === 'proximos' ? '<strong>Novos encontros em breve.</strong> Assim que a agenda for definida, ela aparece aqui.' : 'Ainda não há eventos passados.'}</p></div>`;
   }
 
   raiz.addEventListener('click', async e => {
