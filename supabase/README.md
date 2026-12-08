@@ -189,3 +189,6 @@ O plano gratuito **não** tem backup automático. Toda semana (e antes de aplica
 
 Pelo que sei do plano gratuito (confira no painel): projetos **pausam após cerca de 1 semana sem uso**, o Storage tem
 1 GB e não há backup automático. Para uma comunidade em operação, considere o plano Pro quando abrir ao público.
+
+## Migrations no projeto real (depois dos dados reais)
+O conector do projeto real fica somente leitura. Veja `docs/aplicar-migration-no-real.md`: Claude entrega o arquivo testado, você aplica pelo SQL Editor e Claude confere em modo leitura.
