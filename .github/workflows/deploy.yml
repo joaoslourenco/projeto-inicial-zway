@@ -37,5 +37,8 @@ jobs:
             area/**
             supabase/**
             docs/**
+            scripts/**
+            .claude/**
+            .env*
             README.md
             **/node_modules/**

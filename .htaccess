@@ -14,8 +14,11 @@ RewriteRule ^(.*)$ https://zway.com.br/$1 [R=301,L]
   Header always set X-Frame-Options "SAMEORIGIN"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
-  # HSTS: ative (tire o #) SÓ depois de confirmar que https://zway.com.br e https://www.zway.com.br abrem sem aviso
-  # Header always set Strict-Transport-Security "max-age=31536000"
+  # HSTS (1 ano, sem subdomínios): o navegador passa a exigir https. Só vale por https; confirme que https://zway.com.br abre sem aviso de certificado.
+  Header always set Strict-Transport-Security "max-age=31536000"
+  # CSP: mesma política das metatags de cada página (que ficam como reserva) + frame-ancestors, que só funciona por cabeçalho.
+  # Se um dia entrar um serviço externo (analytics, pagamento, mapa), ele precisa ser liberado aqui E nas metatags.
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://ldjobmqbfwctgnqarsjt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
 </IfModule>
 
 # 3) Nada de arquivo oculto ou de controle do deploy visível ao público (exceto .well-known, usado pelo certificado)
