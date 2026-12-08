@@ -26,7 +26,7 @@ os pontos já lançados em dezembro passam a contar nela automaticamente.
   limite; com limite entra lista de espera). Salve.
 - **Editar**: botão "Editar" no cartão do evento. Aumentar as vagas promove a lista de espera.
 - Evento que já aconteceu também pode ser criado (para lançar presença retroativa, seção 4). Ele aparece em "Passados".
-- Se o evento não for acontecer: a opção de cancelar existe no banco, mas ainda não tem botão. Peça à equipe técnica.
+- **Cancelar evento**: botão "Cancelar evento" no cartão (pede confirmação e um motivo opcional). O evento não é apagado: continua aparecendo como **CANCELADO** para quem confirmou, sem botão de presença. Não tem volta pelo painel. Se já houver check-in, o sistema recusa: desfaça os check-ins antes.
 
 ## 3. Fazer check-in  (Gestão → Eventos e presenças → **Presenças e check-in**)
 Lista quem confirmou e a lista de espera. Botão **Check-in** ao lado de cada nome gera os pontos do evento para a pessoa.
@@ -55,7 +55,7 @@ Fila por ordem de chegada (abas Novos, Convidados, Concluídos, Descartados).
 - **Novo convite geral** (em Acessos): defina quantas pessoas podem usar e uma descrição; copie o código.
 - **Designar embaixador** (Indicações → "Embaixadores (interno)" → Designar): informe o **e-mail** de um membro com acesso
   ativo. É um cargo interno: não aparece em nenhuma página pública. **Encerrar** pede motivo.
-- Promover alguém a **gestor** não é feito pelo painel (segurança): peça à equipe técnica (SQL).
+- Promover alguém a **gestor** não é feito pelo painel (de propósito, por segurança): peça à equipe técnica (SQL).
 
 ## 7. Gerar links de indicação  (Gestão → **Indicações**)
 - Todo membro já tem o próprio código. Cada pessoa vê o **link dela** na tela **Início** (copiar / WhatsApp).

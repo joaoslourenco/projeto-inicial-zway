@@ -2,6 +2,7 @@
 // marcar presença (check-in, que gera os pontos do evento) e desfazer (gera estorno).
 
 import * as api from '../../../services/api.js';
+import { MODO } from '../../../services/api.js';
 import { $, esc, avatar, hora, dataCurta, semanaCurta, pontosTexto, abrirSheet, TIPOS_EVENTO } from '../../ui.js';
 import { blocoData } from '../../componentes.js';
 import { abrirFormEvento } from '../../formularios.js';
@@ -28,8 +29,9 @@ export default async function eventos(raiz, ctx) {
           </div>
         </div>
         <div class="evento-acoes">
-          <button class="button primary small" data-presencas>Presenças e check-in</button>
+          ${ev.cancelado ? '<span class="chip chip-espera">EVENTO CANCELADO</span>' : `<button class="button primary small" data-presencas>Presenças e check-in</button>
           <button class="button outline small" data-editar>Editar</button>
+          ${MODO === 'real' ? '<button class="button outline small" data-cancelar-evento>Cancelar evento</button>' : ''}`}
         </div>
       </article>`;
     raiz.innerHTML = `
@@ -48,6 +50,14 @@ export default async function eventos(raiz, ctx) {
     if (!art) return;
     const ev = raiz._eventos.find(x => x.id === art.dataset.evento);
     if (e.target.closest('[data-editar]')) abrirFormEvento(ctx, ev, desenhar);
+    if (e.target.closest('[data-cancelar-evento]')) {
+      if (!globalThis.confirm(`Cancelar "${ev.titulo}"?
+
+Quem confirmou presença verá o evento como CANCELADO. Isso não apaga o evento nem tem volta pelo painel.`)) return;
+      const motivo = globalThis.prompt('Motivo do cancelamento (opcional, fica na auditoria):', '');
+      if (motivo === null) return;
+      try { await api.cancelarEvento(ev.id, motivo.trim()); ctx.toast('Evento cancelado.'); await desenhar(); } catch (falha) { ctx.toast(falha.message); }
+    }
     if (e.target.closest('[data-presencas]')) abrirPresencas(ev, ctx, desenhar);
   });
 

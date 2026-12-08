@@ -27,7 +27,7 @@ function vagasTexto(ev) {
 function cartaoEvento(ev, destaqueId) {
   const m = ev.minha_presenca;
   let acoes = '';
-  if (!ev.encerrado) {
+  if (!ev.encerrado && !ev.cancelado) {
     if (!m) acoes += ev.lotado ? botao('confirmar', 'Entrar na lista de espera', 'outline') : botao('confirmar', 'Irei comparecer', 'primary');
     else if (!m.checkin) acoes += botao('cancelar', m.situacao === 'espera' ? 'Sair da lista de espera' : 'Cancelar presença', 'outline');
     acoes += `<a class="button outline small" href="${linkWhatsapp(ev)}" target="_blank" rel="noopener noreferrer">Compartilhar no WhatsApp</a>`;
@@ -42,9 +42,9 @@ function cartaoEvento(ev, destaqueId) {
         <p class="evento-desc">${esc(ev.descricao)}</p>
         <div class="evento-tags">
           <span class="chip">${pontosTexto(ev.pontos)} de presença</span>
-          ${ev.encerrado ? '' : `<span class="chip">${esc(vagasTexto(ev))}</span>`}
+          ${ev.encerrado || ev.cancelado ? '' : `<span class="chip">${esc(vagasTexto(ev))}</span>`}
           ${ev.livro ? `<a class="chip chip-link" href="#/cultura">Livro: ${esc(ev.livro.titulo)}</a>` : ''}
-          ${chipSituacao(ev)}
+          ${ev.cancelado ? '<span class="chip chip-espera">CANCELADO</span>' : chipSituacao(ev)}
         </div>
         ${acoes ? `<div class="evento-acoes">${acoes}</div>` : ''}
       </div>
