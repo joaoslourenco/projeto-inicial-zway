@@ -1,16 +1,16 @@
 -- =====================================================================================
--- Verificação de PLANOS, ACESSO e PRÉ-CADASTRO (cumulativa: fases 1 e 2 + 0251, 0252, 0261, 0262, 0271).
+-- Verificação de PLANOS, ACESSO, PRÉ-CADASTRO e EMBAIXADORES (cumulativa: fases 1 e 2 + 0251, 0252, 0261, 0262, 0271, 0301, 0311).
 -- Rode DEPOIS de aplicar essas migrations. (Depois delas, fase1.sql e fase2.sql não valem mais: contagens mudaram.)
 -- Resultado esperado: a coluna "ok" TRUE em todas as linhas. (Só lê o catálogo; não grava nada.)
 -- =====================================================================================
 with esperadas(t) as (
   values ('eventos'), ('presencas'), ('lancamentos'), ('temporadas'), ('premios_temporada'),
          ('resultados_temporada'), ('premios_entregues'), ('planos'), ('config_acesso'), ('acessos'), ('pre_cadastros'),
-         ('pre_cadastro_tentativas')
+         ('pre_cadastro_tentativas'), ('promotores'), ('config_promotores'), ('embaixadores'), ('config_embaixadores'), ('codigos_indicacao')
 )
-select 'Tabelas das fases 2 e de acesso/pré-cadastro existem' as verificacao, '12' as esperado,
+select 'Tabelas das fases 2 e de acesso/pré-cadastro existem' as verificacao, '17' as esperado,
        (select count(*) from esperadas e join pg_tables pt on pt.schemaname = 'public' and pt.tablename = e.t)::text as obtido,
-       (select count(*) from esperadas e join pg_tables pt on pt.schemaname = 'public' and pt.tablename = e.t) = 12 as ok
+       (select count(*) from esperadas e join pg_tables pt on pt.schemaname = 'public' and pt.tablename = e.t) = 17 as ok
 union all
 select 'RLS ligado em TODAS as tabelas do schema public', '0 sem RLS', count(*)::text, count(*) = 0
 from pg_tables where schemaname = 'public' and not rowsecurity
@@ -35,8 +35,8 @@ from pg_proc p join pg_namespace n on n.oid = p.pronamespace
 where n.nspname = 'interno' and has_function_privilege('authenticated', p.oid, 'execute')
   and p.prorettype not in ('trigger'::regtype, 'event_trigger'::regtype)
 union all
-select 'Total de funções públicas que o usuário logado pode chamar (fases 1 e 2, acesso e pré-cadastro)', '43',
-       count(*)::text, count(*) = 43
+select 'Total de funções públicas que o usuário logado pode chamar (fases 1 e 2, acesso e pré-cadastro)', '53',
+       count(*)::text, count(*) = 53
 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
 where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')
   and p.prorettype not in ('trigger'::regtype, 'event_trigger'::regtype)
@@ -55,8 +55,8 @@ select 'Uma presença por evento e membro (restrição única)', '1 restrição'
 from pg_constraint where conrelid = 'public.presencas'::regclass and contype = 'u'
   and (select array_agg(attname::text order by attname) from pg_attribute where attrelid = conrelid and attnum = any (conkey)) = array['evento_id', 'membro_id']
 union all
-select 'Travas no banco: presença por plano, pontos só com acesso ativo, volta do pré-cadastro', '3 triggers', count(*)::text, count(*) = 3
-from pg_trigger where tgname in ('zw_presenca_plano', 'zw_lancamento_acesso', 'zw_pre_cadastro_reverter') and not tgisinternal
+select 'Travas no banco: presença por plano, pontos só com acesso ativo, volta do pré-cadastro, teto de embaixadores', '4 triggers', count(*)::text, count(*) = 4
+from pg_trigger where tgname in ('zw_presenca_plano', 'zw_lancamento_acesso', 'zw_pre_cadastro_reverter', 'zw_embaixador_teto') and not tgisinternal
 union all
 select 'Eventos: leitura direta só para gestores (membros usam get_eventos)', '1 política só de gestor', count(*)::text, count(*) = 1
 from pg_policies where schemaname = 'public' and tablename = 'eventos' and qual ilike '%eh_gestor%' and qual not ilike '%tem_acesso%' and qual <> 'true'

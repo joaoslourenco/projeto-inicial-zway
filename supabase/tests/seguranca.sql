@@ -846,6 +846,287 @@ begin
       and pg_temp.valor('authenticated', d2, 'select public.meu_desconto()::text') like '%"promotor": false%');
   end;
 
+  -- ##### INICIO ESTRATEGIA (0311) #####################################################################
+  -- Bloco AUTOSSUFICIENTE (cria os próprios membros, gestor, convite e eventos): vale em banco novo e no fim do teste completo.
+  -- Cobre: embaixadores internos (0311). Os blocos de 0321 e 0331 vêm logo depois.
+  declare
+    eg uuid := gen_random_uuid(); ea uuid := gen_random_uuid(); eb uuid := gen_random_uuid(); ec uuid := gen_random_uuid();
+    n1 uuid := gen_random_uuid(); n2 uuid := gen_random_uuid(); pp uuid := gen_random_uuid(); gg uuid := gen_random_uuid();
+    evx uuid; evy uuid; evz uuid; tx text; jx jsonb;
+  begin
+    insert into public.convites (codigo, limite_usos) values ('TESTE-ESTR-0001', 200);
+    perform pg_temp.cadastra(eg, 'estr_g@t.com', pg_temp.meta('TESTE-ESTR-0001', adulto));
+    perform interno.promover_a_gestor('estr_g@t.com');
+    perform pg_temp.cadastra(ea, 'estr_a@t.com', pg_temp.meta('TESTE-ESTR-0001', adulto));
+    perform pg_temp.cadastra(eb, 'estr_b@t.com', pg_temp.meta('TESTE-ESTR-0001', adulto));
+    perform pg_temp.cadastra(ec, 'estr_c@t.com', pg_temp.meta('TESTE-ESTR-0001', adulto));
+    perform pg_temp.cadastra(n1, 'estr_n1@t.com', pg_temp.meta('TESTE-ESTR-0001', adulto));
+    perform pg_temp.cadastra(n2, 'estr_n2@t.com', pg_temp.meta('TESTE-ESTR-0001', adulto));
+    perform pg_temp.cadastra(pp, 'estr_p@t.com', pg_temp.meta('TESTE-ESTR-0001', adulto));
+    perform pg_temp.cadastra(gg, 'estr_gg@t.com', pg_temp.meta('TESTE-ESTR-0001', adulto));
+    perform pg_temp.tenta('authenticated', eg, $q$select public.salvar_plano('completo', '{"desconto_eventos_pct":10,"desconto_loja_pct":20}')$q$);
+
+    -- ---------------------------------------------------------------- quem pode (e quem NÃO pode) mexer em embaixadores
+    perform pg_temp.deve_falhar('E · membro não se torna embaixador (insert direto)', pg_temp.tenta('authenticated', n1, format($q$insert into public.embaixadores (membro_id) values (%L)$q$, n1)));
+    perform pg_temp.deve_falhar('E · membro não se designa embaixador pela função', pg_temp.tenta('authenticated', n1, format($q$select public.designar_embaixador(%L)$q$, n1)));
+    perform pg_temp.deve_falhar('E · membro não designa outro membro', pg_temp.tenta('authenticated', n1, format($q$select public.designar_embaixador(%L)$q$, n2)));
+    perform pg_temp.deve_falhar('E · membro não encerra título de embaixador', pg_temp.tenta('authenticated', n1, format($q$select public.encerrar_embaixador(%L, 'teste')$q$, n2)));
+    perform pg_temp.deve_falhar('E · membro não altera a configuração de embaixadores', pg_temp.tenta('authenticated', n1, $q$select public.salvar_config_embaixadores('{"teto":999}')$q$));
+    perform pg_temp.deve_falhar('E · membro não altera a configuração por update direto', pg_temp.tenta('authenticated', n1, 'update public.config_embaixadores set teto = 999'));
+    perform pg_temp.deve_falhar('E · membro não lista embaixadores pela função', pg_temp.tenta('authenticated', n1, 'select public.listar_embaixadores()'));
+    perform pg_temp.deve_falhar('E · visitante não designa embaixador', pg_temp.tenta('anon', null, format($q$select public.designar_embaixador(%L)$q$, n1)));
+    perform pg_temp.deve_falhar('E · visitante não lê a tabela de embaixadores', pg_temp.tenta('anon', null, 'select * from public.embaixadores'));
+    perform pg_temp.deve_falhar('E · visitante não lê a configuração de embaixadores', pg_temp.tenta('anon', null, 'select * from public.config_embaixadores'));
+    perform pg_temp.deve_falhar('E · visitante não consulta selos', pg_temp.tenta('anon', null, 'select public.meus_selos()'));
+    perform pg_temp.deve_falhar('E · comando admin_designar_embaixador não é do navegador', pg_temp.tenta('authenticated', n1, $q$select interno.admin_designar_embaixador('estr_n2@t.com')$q$));
+
+    -- ---------------------------------------------------------------- designar: auditoria, elegibilidade e teto
+    perform pg_temp.deve_falhar('E · gestor não vira embaixador nem por inserção direta (trava no banco)', pg_temp.tenta('postgres', null, format($q$insert into public.embaixadores (membro_id) values (%L)$q$, eg)));
+    tx := pg_temp.tenta('authenticated', eg, format($q$select public.designar_embaixador(%L, 'convidada da fundação')$q$, ea));
+    perform pg_temp.registra('E · gestor designa embaixador (ea)', tx is null and interno.estado_embaixador(ea) = 'ativo', coalesce(tx, ''));
+    perform pg_temp.registra('E · designação ficou na auditoria', exists (select 1 from public.auditoria_gestao where acao = 'designar_embaixador' and alvo_id = ea::text));
+    perform pg_temp.deve_falhar('E · não designa a mesma pessoa duas vezes', pg_temp.tenta('authenticated', eg, format($q$select public.designar_embaixador(%L)$q$, ea)));
+    perform pg_temp.deve_falhar('E · gestor não pode ser embaixador', pg_temp.tenta('authenticated', eg, format($q$select public.designar_embaixador(%L)$q$, eg)));
+    perform pg_temp.deve_falhar('E · pessoa inexistente não vira embaixadora', pg_temp.tenta('authenticated', eg, $q$select public.designar_embaixador(gen_random_uuid())$q$));
+    perform pg_temp.registra('E · teto começa em 10 (configurável)', (select teto from public.config_embaixadores) = 10);
+    perform pg_temp.registra('E · gestor define o teto em 2', pg_temp.tenta('authenticated', eg, $q$select public.salvar_config_embaixadores('{"teto":2}')$q$) is null);
+    perform pg_temp.registra('E · gestor designa o 2º embaixador (eb)', pg_temp.tenta('authenticated', eg, format($q$select public.designar_embaixador(%L)$q$, eb)) is null);
+    perform pg_temp.deve_falhar('E · TETO: o 3º embaixador é recusado', pg_temp.tenta('authenticated', eg, format($q$select public.designar_embaixador(%L)$q$, ec)));
+    perform pg_temp.deve_falhar('E · TETO vale também para inserção direta (trava no banco)', pg_temp.tenta('postgres', null, format($q$insert into public.embaixadores (membro_id) values (%L)$q$, ec)));
+    perform pg_temp.deve_falhar('E · não reduz o teto abaixo dos embaixadores ativos', pg_temp.tenta('authenticated', eg, $q$select public.salvar_config_embaixadores('{"teto":1}')$q$));
+    perform pg_temp.deve_falhar('E · configuração: teto zero recusado', pg_temp.tenta('authenticated', eg, $q$select public.salvar_config_embaixadores('{"teto":0}')$q$));
+    perform pg_temp.deve_falhar('E · configuração: desconto acima de 100 recusado', pg_temp.tenta('authenticated', eg, $q$select public.salvar_config_embaixadores('{"desconto_loja_eventos_pct":150}')$q$));
+    perform pg_temp.deve_falhar('E · configuração: campo desconhecido recusado', pg_temp.tenta('authenticated', eg, $q$select public.salvar_config_embaixadores('{"x":1}')$q$));
+    perform pg_temp.registra('E · parâmetros dormentes aceitam valor e null (sem efeito ainda)',
+      pg_temp.tenta('authenticated', eg, $q$select public.salvar_config_embaixadores('{"comissao_pct":10,"comissao_mensalidades":3,"ingresso_gratis_a_cada":20,"indique_ganhe_promotor_pct":5}')$q$) is null
+      and pg_temp.tenta('authenticated', eg, $q$select public.salvar_config_embaixadores('{"comissao_pct":null,"comissao_mensalidades":null,"ingresso_gratis_a_cada":null,"indique_ganhe_promotor_pct":null}')$q$) is null);
+    perform pg_temp.deve_falhar('E · encerrar exige motivo', pg_temp.tenta('authenticated', eg, format($q$select public.encerrar_embaixador(%L, '')$q$, eb)));
+    tx := pg_temp.tenta('authenticated', eg, format($q$select public.encerrar_embaixador(%L, 'saiu do projeto')$q$, eb));
+    perform pg_temp.registra('E · gestor encerra o título de eb (motivo na auditoria) e a vaga do teto volta',
+      tx is null
+      and interno.estado_embaixador(eb) is null
+      and exists (select 1 from public.auditoria_gestao where acao = 'encerrar_embaixador' and alvo_id = eb::text and detalhes ->> 'motivo' = 'saiu do projeto'));
+    perform pg_temp.registra('E · com a vaga do teto livre, ec é designado', pg_temp.tenta('authenticated', eg, format($q$select public.designar_embaixador(%L)$q$, ec)) is null);
+    perform pg_temp.deve_falhar('E · quem já foi encerrado não é "encerrado" de novo', pg_temp.tenta('authenticated', eg, format($q$select public.encerrar_embaixador(%L, 'de novo')$q$, eb)));
+
+    perform pg_temp.registra('E · visitante só executa as 4 funções públicas de sempre (nenhuma função de embaixador)',
+      (select string_agg(p.proname, ',' order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname in ('public', 'interno') and has_function_privilege('anon', p.oid, 'execute') and p.prorettype not in ('trigger'::regtype, 'event_trigger'::regtype))
+      = 'contador_promotores,lp_status,pre_cadastrar,validar_cadastro');
+
+    -- ---------------------------------------------------------------- ninguém descobre quem é embaixador
+    perform pg_temp.registra('E · membro comum NÃO enxerga ninguém na tabela embaixadores (RLS)', pg_temp.valor('authenticated', n1, 'select count(*)::text from public.embaixadores') = '0');
+    perform pg_temp.registra('E · embaixador enxerga só a PRÓPRIA linha', pg_temp.valor('authenticated', ea, 'select count(*)::text from public.embaixadores') = '1');
+    perform pg_temp.registra('E · membro comum não lê a configuração de embaixadores (0 linhas)', pg_temp.valor('authenticated', n1, 'select count(*)::text from public.config_embaixadores') = '0');
+    perform pg_temp.registra('E · ranking e lista de eventos não revelam embaixadores',
+      pg_temp.valor('authenticated', n1, 'select public.get_ranking(''geral'')::text') not ilike '%embaixador%'
+      and pg_temp.valor('authenticated', n1, 'select public.get_eventos()::text') not ilike '%embaixador%');
+    perform pg_temp.registra('E · gestor lista os embaixadores ativos (ea e ec)',
+      (select count(*) from jsonb_array_elements(pg_temp.valor('authenticated', eg, 'select public.listar_embaixadores()::text')::jsonb) x where x -> 'membro' ->> 'id' in (ea::text, ec::text)) = 2);
+
+    -- ---------------------------------------------------------------- descontos
+    perform pg_temp.registra('E · embaixador: mensalidade 100% e loja/eventos = plano Completo (20 e 10), sem somar',
+      pg_temp.valor('authenticated', ea, 'select (public.meu_desconto() ->> ''mensalidade_pct'') || ''/'' || (public.meu_desconto() ->> ''loja_pct'') || ''/'' || (public.meu_desconto() ->> ''eventos_pct'')') = '100/20/10');
+    perform pg_temp.registra('E · membro Completo comum: mensalidade 0', pg_temp.valor('authenticated', n1, 'select public.meu_desconto() ->> ''mensalidade_pct''') = '0');
+    perform pg_temp.tenta('authenticated', eg, $q$select public.salvar_config_embaixadores('{"desconto_loja_eventos_pct":30}')$q$);
+    perform pg_temp.registra('E · desconto próprio de embaixador em loja/eventos (30) vale o MAIOR, sem somar com o do plano',
+      pg_temp.valor('authenticated', ea, 'select (public.meu_desconto() ->> ''loja_pct'') || ''/'' || (public.meu_desconto() ->> ''eventos_pct'')') = '30/30'
+      and pg_temp.valor('authenticated', n1, 'select (public.meu_desconto() ->> ''loja_pct'') || ''/'' || (public.meu_desconto() ->> ''eventos_pct'')') = '20/10');
+    perform pg_temp.tenta('authenticated', eg, $q$select public.salvar_config_embaixadores('{"desconto_loja_eventos_pct":0}')$q$);
+
+    -- ---------------------------------------------------------------- pausa por inatividade (calculada na hora)
+    perform pg_temp.registra('E · recém-designado conta a partir da designação: ativo, mesmo sem check-in', interno.estado_embaixador(ea) = 'ativo');
+    update public.embaixadores set designado_em = now() - interval '59 days' where membro_id = ea and encerrado_em is null;
+    perform pg_temp.registra('E · com 59 dias sem check-in ainda está ativo', interno.estado_embaixador(ea) = 'ativo');
+    update public.embaixadores set designado_em = now() - interval '61 days' where membro_id = ea and encerrado_em is null;
+    perform pg_temp.registra('E · com 61 dias sem check-in fica PAUSADO', interno.estado_embaixador(ea) = 'pausado');
+    perform pg_temp.registra('E · pausado perde a gratuidade (mensalidade 0) mas mantém o título e os selos',
+      pg_temp.valor('authenticated', ea, 'select (public.meu_desconto() ->> ''mensalidade_pct'') || ''/'' || (public.meu_desconto() ->> ''embaixador'') || ''/'' || (public.meu_desconto() ->> ''embaixador_pausado'')') = '0/true/true'
+      and pg_temp.valor('authenticated', ea, 'select public.meus_selos()::text') like '%embaixador%');
+    tx := pg_temp.valor('authenticated', eg, format($q$select public.salvar_evento(%L::jsonb) ->> 'id'$q$, jsonb_build_object('titulo','E · evento de check-in','tipo','debate','inicio',now()+interval '2 days','fim',now()+interval '2 days 2 hours','pontos',10)::text));
+    evx := case when tx ~ '^[0-9a-f-]{36}$' then tx::uuid end;
+    perform pg_temp.tenta('authenticated', ea, format('select public.confirmar_presenca(%L)', evx));
+    tx := pg_temp.tenta('authenticated', eg, format('select public.fazer_checkin(%L, %L)', evx, ea));
+    perform pg_temp.registra('E · o check-in seguinte reativa sozinho (volta a ativo e a gratuidade volta)',
+      tx is null
+      and interno.estado_embaixador(ea) = 'ativo'
+      and pg_temp.valor('authenticated', ea, 'select public.meu_desconto() ->> ''mensalidade_pct''') = '100');
+    update public.embaixadores set designado_em = now() - interval '40 days' where membro_id = ec and encerrado_em is null;
+    perform pg_temp.tenta('authenticated', eg, $q$select public.salvar_config_embaixadores('{"pausa_dias":30}')$q$);
+    perform pg_temp.registra('E · o prazo de pausa é configurável (30 dias: 40 sem check-in = pausado)', interno.estado_embaixador(ec) = 'pausado');
+    perform pg_temp.tenta('authenticated', eg, $q$select public.salvar_config_embaixadores('{"pausa_dias":60}')$q$);
+    perform pg_temp.registra('E · voltando para 60 dias, ec (40 dias) volta a ativo', interno.estado_embaixador(ec) = 'ativo');
+
+    -- ---------------------------------------------------------------- lista de espera: embaixador passa na frente de TODOS
+    tx := pg_temp.valor('authenticated', eg, format($q$select public.salvar_evento(%L::jsonb) ->> 'id'$q$, jsonb_build_object('titulo','E · evento com 1 vaga','tipo','debate','inicio',now()+interval '3 days','fim',now()+interval '3 days 2 hours','pontos',10,'vagas',1)::text));
+    evy := case when tx ~ '^[0-9a-f-]{36}$' then tx::uuid end;
+    perform pg_temp.tenta('authenticated', n1, format('select public.confirmar_presenca(%L)', evy));                -- ocupa a única vaga
+    perform pg_temp.tenta('authenticated', n2, format('select public.confirmar_presenca(%L)', evy));                -- 1º na espera (comum)
+    perform pg_temp.tenta('authenticated', ec, format('select public.confirmar_presenca(%L)', evy));                -- embaixador chegou depois
+    perform pg_temp.tenta('authenticated', ea, format('select public.confirmar_presenca(%L)', evy));                -- outro embaixador, depois dele
+    -- tudo roda numa transação só (now() igual): fixa a ordem de chegada de forma explícita
+    update public.presencas set entrou_fila_em = now() - interval '4 minutes' where evento_id = evy and membro_id = n2;
+    update public.presencas set entrou_fila_em = now() - interval '3 minutes' where evento_id = evy and membro_id = ec;
+    update public.presencas set entrou_fila_em = now() - interval '2 minutes' where evento_id = evy and membro_id = ea;
+    perform pg_temp.registra('E · posições na espera: ec 1º, ea 2º (ordem de chegada entre embaixadores) e n2 (que esperava antes) em 3º',
+      pg_temp.valor('authenticated', ec, format($q$select (public.get_evento(%L) -> 'minha_presenca' ->> 'posicao_espera')$q$, evy)) = '1'
+      and pg_temp.valor('authenticated', ea, format($q$select (public.get_evento(%L) -> 'minha_presenca' ->> 'posicao_espera')$q$, evy)) = '2'
+      and pg_temp.valor('authenticated', n2, format($q$select (public.get_evento(%L) -> 'minha_presenca' ->> 'posicao_espera')$q$, evy)) = '3');
+    perform pg_temp.tenta('authenticated', n1, format('select public.cancelar_presenca(%L)', evy));
+    perform pg_temp.registra('E · abriu vaga: o 1º embaixador (ec) é promovido, passando n2 que já esperava',
+      (select status from public.presencas where evento_id = evy and membro_id = ec) = 'confirmado'
+      and (select status from public.presencas where evento_id = evy and membro_id = n2) = 'espera'
+      and (select status from public.presencas where evento_id = evy and membro_id = ea) = 'espera');
+    perform pg_temp.tenta('authenticated', ec, format('select public.cancelar_presenca(%L)', evy));
+    perform pg_temp.registra('E · próxima vaga: o outro embaixador (ea) antes do comum (n2)',
+      (select status from public.presencas where evento_id = evy and membro_id = ea) = 'confirmado'
+      and (select status from public.presencas where evento_id = evy and membro_id = n2) = 'espera');
+    perform pg_temp.tenta('authenticated', ea, format('select public.cancelar_presenca(%L)', evy));
+    perform pg_temp.registra('E · sem embaixadores na fila, volta a ordem de chegada (n2 promovido)',
+      (select status from public.presencas where evento_id = evy and membro_id = n2) = 'confirmado');
+
+    -- ---------------------------------------------------------------- promotor que vira embaixador + selos
+    insert into public.promotores (membro_id, numero_vaga) values (pp, 901);
+    perform pg_temp.registra('E · promotor tem só o selo "promotor_geracao_1"', pg_temp.valor('authenticated', pp, 'select public.meus_selos()::text') like '%promotor_geracao_1%'
+      and pg_temp.valor('authenticated', pp, 'select public.meus_selos()::text') not like '%"embaixador"%');
+    perform pg_temp.tenta('authenticated', eg, $q$select public.salvar_config_embaixadores('{"teto":5}')$q$);
+    tx := pg_temp.tenta('authenticated', eg, format($q$select public.designar_embaixador(%L, 'indicou muita gente')$q$, pp));
+    perform pg_temp.registra('E · promover o promotor a embaixador libera a vaga de promotor com o motivo "Promovido a embaixador"',
+      tx is null
+      and exists (select 1 from public.promotores where membro_id = pp and liberada_em is not null and motivo_liberacao = 'Promovido a embaixador')
+      and not exists (select 1 from public.promotores where membro_id = pp and liberada_em is null));
+    perform pg_temp.registra('E · agora tem OS DOIS selos (promotor fica como histórico)',
+      pg_temp.valor('authenticated', pp, 'select public.meus_selos()::text') like '%promotor_geracao_1%' and pg_temp.valor('authenticated', pp, 'select public.meus_selos()::text') like '%"embaixador"%');
+    perform pg_temp.registra('E · não recebe desconto de promotor por cima do de embaixador (vaga liberada): mensalidade 100',
+      pg_temp.valor('authenticated', pp, 'select public.meu_desconto() ->> ''mensalidade_pct''') = '100');
+    perform pg_temp.tenta('authenticated', eg, format($q$select public.encerrar_embaixador(%L, 'teste de selo')$q$, pp));
+    perform pg_temp.registra('E · encerrado o título: perde o selo de embaixador mas mantém o de promotor (histórico)',
+      pg_temp.valor('authenticated', pp, 'select public.meus_selos()::text') like '%promotor_geracao_1%' and pg_temp.valor('authenticated', pp, 'select public.meus_selos()::text') not like '%"embaixador"%');
+
+    -- ---------------------------------------------------------------- promover a gestor encerra o título
+    perform pg_temp.tenta('authenticated', eg, format($q$select public.designar_embaixador(%L)$q$, gg));
+    perform interno.promover_a_gestor('estr_gg@t.com');
+    perform pg_temp.registra('E · quem vira gestor deixa de ser embaixador', interno.estado_embaixador(gg) is null);
+  end;
+  -- ##### FIM ESTRATEGIA (0311) ###########################################################################
+
+  -- ##### INICIO ESTRATEGIA (0321) #####################################################################
+  -- Bloco AUTOSSUFICIENTE: rastreio de indicações e "pagante" (0321).
+  declare
+    ig uuid := gen_random_uuid(); ia uuid := gen_random_uuid(); ib uuid := gen_random_uuid(); ic uuid := gen_random_uuid();
+    iz uuid := gen_random_uuid(); ie uuid := gen_random_uuid(); iw uuid := gen_random_uuid();
+    cod text; codid uuid; tx text; jx jsonb; cmanual uuid; cmanual_cod text;
+  begin
+    insert into public.convites (codigo, limite_usos) values ('TESTE-INDI-0001', 200);
+    perform pg_temp.cadastra(ig, 'indi_g@t.com', pg_temp.meta('TESTE-INDI-0001', adulto));
+    perform interno.promover_a_gestor('indi_g@t.com');
+    perform pg_temp.cadastra(ia, 'indi_a@t.com', pg_temp.meta('TESTE-INDI-0001', adulto));
+    perform pg_temp.cadastra(ib, 'indi_b@t.com', pg_temp.meta('TESTE-INDI-0001', adulto));
+    perform pg_temp.cadastra(ic, 'indi_c@t.com', pg_temp.meta('TESTE-INDI-0001', adulto));
+    perform pg_temp.cadastra(iz, 'indi_z@t.com', pg_temp.meta('TESTE-INDI-0001', adulto));
+    perform pg_temp.cadastra(ie, 'indi_e@t.com', pg_temp.meta('TESTE-INDI-0001', adulto));
+    select id, codigo into codid, cod from public.codigos_indicacao where membro_id = ia and ativo;
+
+    -- ---------------------------------------------------------------- códigos: quem vê e quem mexe
+    perform pg_temp.registra('I · todo membro novo já nasce com um código de indicação', codid is not null and cod is not null);
+    perform pg_temp.registra('I · o membro vê o PRÓPRIO código para montar o link', pg_temp.valor('authenticated', ia, 'select public.meu_link_indicacao() ->> ''codigo''') = cod);
+    perform pg_temp.registra('I · membro comum não enxerga códigos na tabela (RLS)', pg_temp.valor('authenticated', ib, 'select count(*)::text from public.codigos_indicacao') = '0');
+    perform pg_temp.deve_falhar('I · visitante não lê a tabela de códigos', pg_temp.tenta('anon', null, 'select * from public.codigos_indicacao'));
+    perform pg_temp.deve_falhar('I · visitante não consulta o link de indicação', pg_temp.tenta('anon', null, 'select public.meu_link_indicacao()'));
+    perform pg_temp.deve_falhar('I · membro não cria código', pg_temp.tenta('authenticated', ib, $q$select public.criar_codigo_indicacao('{"codigo":"MEUCODIGO"}')$q$));
+    perform pg_temp.deve_falhar('I · membro não insere código direto', pg_temp.tenta('authenticated', ib, format($q$insert into public.codigos_indicacao (codigo, membro_id) values ('FALSO-001', %L)$q$, ib)));
+    perform pg_temp.deve_falhar('I · membro não lista códigos', pg_temp.tenta('authenticated', ib, 'select public.listar_codigos_indicacao()'));
+    perform pg_temp.deve_falhar('I · membro não vincula código', pg_temp.tenta('authenticated', ib, format($q$select public.vincular_codigo_indicacao(%L, %L)$q$, codid, ib)));
+    perform pg_temp.deve_falhar('I · membro não desativa código', pg_temp.tenta('authenticated', ib, format($q$select public.definir_codigo_indicacao_ativo(%L, false)$q$, codid)));
+    perform pg_temp.deve_falhar('I · membro não troca "quem convidou"', pg_temp.tenta('authenticated', ib, format($q$select public.definir_convidado_por(%L, %L)$q$, ib, ia)));
+    perform pg_temp.deve_falhar('I · membro não altera pagante_desde nem assinatura por update direto', pg_temp.tenta('authenticated', ib, format($q$update public.acessos set pagante_desde = now() where membro_id = %L$q$, ib)));
+
+    -- ---------------------------------------------------------------- pré-cadastro com ?ref=
+    tx := pg_temp.pre(pg_temp.dados_pre('indi_p1@t.com', adulto, jsonb_build_object('ref_codigo', cod)));
+    perform pg_temp.registra('I · pré-cadastro com código válido grava o indicador',
+      tx is null and (select indicado_por_codigo from public.pre_cadastros where email = 'indi_p1@t.com') = codid);
+    tx := pg_temp.pre(pg_temp.dados_pre('indi_p2@t.com', adulto, jsonb_build_object('ref_codigo', '  ' || lower(cod) || ' ')));
+    perform pg_temp.registra('I · o código vale em minúsculas e com espaços',
+      tx is null and (select indicado_por_codigo from public.pre_cadastros where email = 'indi_p2@t.com') = codid);
+    tx := pg_temp.pre(pg_temp.dados_pre('indi_p3@t.com', adulto, jsonb_build_object('ref_codigo', 'NAOEXISTE99')));
+    perform pg_temp.registra('I · código inexistente é IGNORADO em silêncio (pré-cadastro segue, sem indicador)',
+      tx is null and exists (select 1 from public.pre_cadastros where email = 'indi_p3@t.com' and indicado_por_codigo is null));
+    tx := pg_temp.pre(pg_temp.dados_pre('indi_p4@t.com', adulto, jsonb_build_object('ref_codigo', $q$'; drop table x; --$q$)));
+    perform pg_temp.registra('I · código com lixo/injeção é ignorado sem erro',
+      tx is null and exists (select 1 from public.pre_cadastros where email = 'indi_p4@t.com' and indicado_por_codigo is null));
+    perform pg_temp.registra('I · não dá para se auto-indicar (e-mail do próprio indicador): ignorado',
+      pg_temp.pre(pg_temp.dados_pre('indi_a@t.com', adulto, jsonb_build_object('ref_codigo', cod))) is null
+      and not exists (select 1 from public.pre_cadastros where email = 'indi_a@t.com' and indicado_por_codigo is not null));
+    perform pg_temp.registra('I · campo desconhecido continua recusado', pg_temp.pre(pg_temp.dados_pre('indi_p5@t.com', adulto, '{"indicado_por_codigo":"x"}')) is not null);
+    perform pg_temp.registra('I · o visitante não consegue escolher o indicador direto (só ref_codigo)',
+      pg_temp.pre(pg_temp.dados_pre('indi_p6@t.com', adulto, jsonb_build_object('indicado_por', ia))) is not null);
+
+    -- ---------------------------------------------------------------- herança: pré-cadastro vira membro
+    update public.pre_cadastros set membro_id = ib, status = 'concluido' where email = 'indi_p1@t.com';
+    perform pg_temp.registra('I · ao virar membro, ele herda o indicador (código e "convidado por")',
+      (select indicado_por_codigo from public.membros_privado where membro_id = ib) = codid
+      and (select convidado_por from public.membros_privado where membro_id = ib) = ia);
+    update public.pre_cadastros set membro_id = ia, status = 'concluido' where email = 'indi_p2@t.com';
+    perform pg_temp.registra('I · pré-cadastro que vira o PRÓPRIO indicador não herda a si mesmo',
+      (select indicado_por_codigo from public.membros_privado where membro_id = ia) is null);
+    perform pg_temp.deve_falhar('I · ninguém é indicado pelo próprio código (trava no banco)',
+      pg_temp.tenta('postgres', null, format($q$update public.membros_privado set indicado_por_codigo = %L where membro_id = %L$q$, codid, ia)));
+
+    -- ---------------------------------------------------------------- códigos manuais (gestor) e vínculo por e-mail
+    tx := pg_temp.valor('authenticated', ig, $q$select public.criar_codigo_indicacao('{"codigo":"EMBX-FORA-01","rotulo":"Parceira de fora","email":"indi_w@t.com"}')::text$q$);
+    jx := case when tx like '{%' then tx::jsonb end;
+    cmanual := (jx ->> 'id')::uuid; cmanual_cod := jx ->> 'codigo';
+    perform pg_temp.registra('I · gestor cria código para quem ainda não tem conta', cmanual is not null and cmanual_cod = 'EMBX-FORA-01', coalesce(tx, ''));
+    perform pg_temp.registra('I · criação de código ficou na auditoria', exists (select 1 from public.auditoria_gestao where acao = 'criar_codigo_indicacao' and alvo_id = cmanual::text));
+    perform pg_temp.deve_falhar('I · código repetido recusado', pg_temp.tenta('authenticated', ig, $q$select public.criar_codigo_indicacao('{"codigo":"EMBX-FORA-01"}')$q$));
+    perform pg_temp.deve_falhar('I · código com formato inválido recusado', pg_temp.tenta('authenticated', ig, $q$select public.criar_codigo_indicacao('{"codigo":"a b"}')$q$));
+    perform pg_temp.deve_falhar('I · campo desconhecido recusado ao criar código', pg_temp.tenta('authenticated', ig, $q$select public.criar_codigo_indicacao('{"x":1}')$q$));
+    perform pg_temp.registra('I · sem informar o código, o sistema gera um', (select (pg_temp.valor('authenticated', ig, $q$select public.criar_codigo_indicacao('{"rotulo":"gerado"}')::text$q$)::jsonb ->> 'codigo')) is not null);
+    perform pg_temp.tenta('postgres', null, format($q$update public.pre_cadastros set indicado_por_codigo = %L where email = 'indi_p3@t.com'$q$, cmanual));
+    perform pg_temp.registra('I · pré-cadastro indicado por código manual (sem membro ainda) é guardado', exists (select 1 from public.pre_cadastros where email = 'indi_p3@t.com' and indicado_por_codigo = cmanual));
+    tx := pg_temp.pre(pg_temp.dados_pre('indi_w@t.com', adulto, '{"ref_codigo":"EMBX-FORA-01"}'));
+    perform pg_temp.registra('I · código manual ligado só ao e-mail: a própria pessoa não se auto-indica pelo pré-cadastro',
+      tx is null and exists (select 1 from public.pre_cadastros where email = 'indi_w@t.com' and indicado_por_codigo is null));
+    iw := gen_random_uuid();
+    perform pg_temp.cadastra(iw, 'indi_w@t.com', pg_temp.meta('TESTE-INDI-0001', adulto));
+    perform pg_temp.registra('I · quando a pessoa cria a conta, o código manual (mesmo e-mail) passa a ser dela', (select membro_id from public.codigos_indicacao where id = cmanual) = iw);
+    perform pg_temp.tenta('authenticated', ig, format($q$select public.definir_convidado_por(%L, %L)$q$, iz, ia));
+    perform pg_temp.registra('I · gestor define quem convidou: grava o convidador e o código dele',
+      (select convidado_por from public.membros_privado where membro_id = iz) = ia and (select indicado_por_codigo from public.membros_privado where membro_id = iz) = codid);
+    perform pg_temp.deve_falhar('I · não vincula código ao próprio indicado', pg_temp.tenta('authenticated', ig, format($q$select public.vincular_codigo_indicacao(%L, %L)$q$, codid, iz)));
+    tx := pg_temp.tenta('authenticated', ig, format($q$select public.vincular_codigo_indicacao(%L, %L)$q$, cmanual, ie));
+    perform pg_temp.registra('I · gestor vincula código manual a um membro', tx is null and (select membro_id from public.codigos_indicacao where id = cmanual) = ie, coalesce(tx, ''));
+
+    -- ---------------------------------------------------------------- pagante
+    perform pg_temp.registra('I · sem assinatura ativa não é pagante (ib)', not interno.eh_pagante(ib));
+    tx := pg_temp.valor('authenticated', ig, format($q$select public.definir_acesso(%L, '{"assinatura_status":"ativa","motivo":"teste pagante"}')::text$q$, ib));
+    perform pg_temp.registra('I · gestor marca assinatura ativa: ib vira pagante, com pagante_desde', interno.eh_pagante(ib) and (select pagante_desde from public.acessos where membro_id = ib) is not null, coalesce(tx, ''));
+    perform pg_temp.registra('I · teste grátis não é pagante', (select not interno.eh_pagante(ic)));
+    perform pg_temp.tenta('authenticated', ig, format($q$select public.definir_acesso(%L, '{"status":"inativo","motivo":"teste"}')$q$, ib));
+    perform pg_temp.registra('I · acesso inativo deixa de ser pagante', not interno.eh_pagante(ib));
+    perform pg_temp.tenta('authenticated', ig, format($q$select public.definir_acesso(%L, '{"status":"ativo","motivo":"teste"}')$q$, ib));
+    perform pg_temp.tenta('authenticated', ig, format($q$select public.definir_acesso(%L, '{"assinatura_status":"ativa","motivo":"embaixador pagando?"}')$q$, ie));
+    perform pg_temp.tenta('authenticated', ig, format($q$select public.designar_embaixador(%L, 'teste pagante')$q$, ie));
+    perform pg_temp.registra('I · embaixador com gratuidade ativa NÃO conta como pagante', not interno.eh_pagante(ie));
+
+    -- ---------------------------------------------------------------- painel de códigos
+    jx := pg_temp.valor('authenticated', ig, 'select public.listar_codigos_indicacao()::text')::jsonb;
+    perform pg_temp.registra('I · painel: ia trouxe 1 cadastrado e 1 pagante',
+      exists (select 1 from jsonb_array_elements(jx) x where x ->> 'id' = codid::text and (x ->> 'cadastrados')::int = 2 and (x ->> 'pagantes')::int = 1), left(jx::text, 300));
+    perform pg_temp.tenta('authenticated', ig, format($q$select public.definir_codigo_indicacao_ativo(%L, false)$q$, codid));
+    tx := pg_temp.pre(pg_temp.dados_pre('indi_p7@t.com', adulto, jsonb_build_object('ref_codigo', cod)));
+    perform pg_temp.registra('I · código desativado: o membro deixa de ver link e o pré-cadastro com ele é ignorado',
+      pg_temp.valor('authenticated', ia, 'select coalesce(public.meu_link_indicacao() ->> ''codigo'', ''nenhum'')') = 'nenhum'
+      and tx is null
+      and exists (select 1 from public.pre_cadastros where email = 'indi_p7@t.com' and indicado_por_codigo is null));
+    perform pg_temp.registra('I · visitante continua executando só as 4 funções públicas',
+      (select string_agg(p.proname, ',' order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname in ('public', 'interno') and has_function_privilege('anon', p.oid, 'execute') and p.prorettype not in ('trigger'::regtype, 'event_trigger'::regtype))
+      = 'contador_promotores,lp_status,pre_cadastrar,validar_cadastro');
+  end;
+  -- ##### FIM ESTRATEGIA (0321) ###########################################################################
+
+
   -- ================================================================ RELATÓRIO
   select count(*), count(*) filter (where ok), count(*) filter (where not ok) into total, passou, falhou from pg_temp.resultado_testes;
   select string_agg(case when ok then '  ✔ ' || descricao else '  ✘ ' || descricao || '  →  ' || coalesce(detalhe, '') end, E'\n' order by ordem) into relatorio from pg_temp.resultado_testes;
