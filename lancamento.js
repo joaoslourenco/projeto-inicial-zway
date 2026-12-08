@@ -22,6 +22,25 @@
     return json;
   }
 
+  // ---------------------------------------------------------------- indicação (?ref=CODIGO): guarda por 30 dias e preenche o campo
+  const REF_CHAVE = 'zway_ref';
+  const REF_DIAS = 30;
+  function lerRef() {
+    try {
+      const novo = (new URLSearchParams(location.search).get('ref') || '').trim().toUpperCase();
+      if (/^[A-Z0-9][A-Z0-9-]{2,28}[A-Z0-9]$/.test(novo)) {
+        localStorage.setItem(REF_CHAVE, JSON.stringify({ c: novo, ate: Date.now() + REF_DIAS * 86400000 }));
+        return novo;
+      }
+      const g = JSON.parse(localStorage.getItem(REF_CHAVE) || 'null');
+      if (g && g.c && g.ate > Date.now()) return g.c;
+      localStorage.removeItem(REF_CHAVE);
+    } catch { /* navegador sem armazenamento: o campo manual continua funcionando */ }
+    return '';
+  }
+  const refInicial = lerRef();
+  if (refInicial && $('#ref-codigo')) $('#ref-codigo').value = refInicial;
+
   const dataBR = (iso) => new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
 
   function mostrarFechado(texto) {
@@ -43,7 +62,7 @@
       } else {
         $('#lp-prazo').textContent = `Inscrições até ${dataBR(s.fecha_em)}. A cobrança começa em fevereiro.`;
         if (s.vagas_restantes === 0) {
-          $('#lp-prazo').textContent += ' As vagas de embaixador acabaram, mas você ainda pode entrar na lista do lançamento.';
+          $('#lp-prazo').textContent += ' As vagas de promotor acabaram, mas você ainda pode entrar na lista do lançamento.';
         }
       }
     } catch { /* sem status: o formulário continua e o servidor valida tudo */ }
@@ -86,6 +105,7 @@
       aceite_privacidade: $('#aceite-privacidade').checked,
       aceite_contato: $('#aceite-contato').checked,
       website: $('#website').value,
+      ref_codigo: ($('#ref-codigo') ? $('#ref-codigo').value.trim() : ''),
       tempo_preenchimento_ms: Date.now() - inicio
     };
     if (menor) {
