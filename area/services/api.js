@@ -83,3 +83,9 @@ export const enviarFeedbackGeral = (...a) => pegar('enviarFeedbackGeral')(...a);
 export const getTodosFeedbacks = (...a) => pegar('getTodosFeedbacks')(...a);
 export const getIndicadores = (...a) => pegar('getIndicadores')(...a);
 
+
+// Só existem no modo real (painel de gestão com dados reais). Na demonstração respondem "não disponível".
+const soReal = nome => (...a) => MODO === 'real' && real?.[nome] ? real[nome](...a) : Promise.reject(new Error('Disponível só com dados reais.'));
+export const criarTemporada = soReal('criarTemporada');
+export const cancelarEvento = soReal('cancelarEvento');
+export const criarConvite = soReal('criarConvite');

@@ -19,18 +19,19 @@ const ROTAS = {
   gestao:       { rotulo: 'Painel de gestão',       tela: 'gestao', gestor: true }
 };
 
-// Modo REAL (?modo=real): só o que já funciona com dados de verdade (corte 1). O resto chega no corte 2.
+// Modo REAL: só o que já funciona com dados de verdade (cortes 1 e 2: acesso, eventos, check-in, pontos, ranking). Cultura, conhecimento, membros e feedback chegam depois.
 const REAL = MODO === 'real';
 if (REAL) {
-  for (const nome of Object.keys(ROTAS)) if (!['inicio', 'config', 'gestao'].includes(nome)) delete ROTAS[nome];
+  for (const nome of Object.keys(ROTAS)) if (!['inicio', 'calendario', 'ranking', 'pontos', 'config', 'gestao'].includes(nome)) delete ROTAS[nome];
   ROTAS.inicio.tela = 'inicio-real';
+  ROTAS.pontos.tela = 'pontos-real';
   ROTAS.config.tela = 'config-real';
 }
 const SUFIXO = REAL ? '' : ' (demonstração)';
 
 // Barra inferior (celular): 5 atalhos + "Mais". No computador, tudo aparece no menu lateral.
 const NAV_PRINCIPAL = REAL
-  ? [{ rota: 'inicio', rotulo: 'Início' }, { rota: 'config', rotulo: 'Configurações' }]
+  ? [{ rota: 'inicio', rotulo: 'Início' }, { rota: 'calendario', rotulo: 'Calendário' }, { rota: 'ranking', rotulo: 'Ranking' }, { rota: 'pontos', rotulo: 'Pontos' }, { rota: 'config', rotulo: 'Configurações' }]
   : [
     { rota: 'inicio', rotulo: 'Início' }, { rota: 'calendario', rotulo: 'Calendário' },
     { rota: 'cultura', rotulo: 'Cultura' }, { rota: 'conhecimento', rotulo: 'Conhecimento' },

@@ -76,3 +76,50 @@ export const designarEmbaixador = (membro, motivo) => sb.rpc('designar_embaixado
 export const encerrarEmbaixador = (membro, motivo) => sb.rpc('encerrar_embaixador', { p_membro: membro, p_motivo: motivo });
 
 export const criarConvite = (usos, descricao) => sb.rpc('criar_convite', { p_limite_usos: usos, p_descricao: descricao ?? '' });
+
+// ============================================================================
+// CORTE 2: eventos, presenças, check-in, pontos e ranking (funções do banco 0202)
+// ============================================================================
+const ISO = v => { const d = new Date(v); if (Number.isNaN(d.getTime())) throw new Error('Informe a data e o horário de início e de fim.'); return d.toISOString(); };
+
+export const getEventos = () => sb.rpc('get_eventos');
+export const getEvento = id => sb.rpc('get_evento', { p_evento: id });
+export const salvarEvento = d => {
+  const corpo = { titulo: d.titulo, tipo: d.tipo, inicio: ISO(d.inicio), fim: ISO(d.fim), local: d.local ?? '', descricao: d.descricao ?? '',
+    pontos: Number(d.pontos), vagas: d.vagas === '' || d.vagas == null ? null : Number(d.vagas) };
+  if (d.id) corpo.id = d.id;
+  return sb.rpc('salvar_evento', { p_dados: corpo });
+};
+export const cancelarEvento = (id, motivo) => sb.rpc('cancelar_evento', { p_evento: id, p_motivo: motivo ?? '' });
+export const confirmarPresenca = id => sb.rpc('confirmar_presenca', { p_evento: id }).then(() => getEvento(id));
+export const cancelarPresenca = id => sb.rpc('cancelar_presenca', { p_evento: id }).then(() => getEvento(id));
+export const getPresencas = id => sb.rpc('get_presencas', { p_evento: id });
+export const fazerCheckIn = (evento, membro) => sb.rpc('fazer_checkin', { p_evento: evento, p_membro: membro });
+export const desfazerCheckIn = (evento, membro) => sb.rpc('desfazer_checkin', { p_evento: evento, p_membro: membro });
+
+export const getMembros = () => sb.selecionar('membros', 'select=id,nome,papel,foto_path,ativo&ativo=eq.true&order=nome.asc');
+export const getTemporada = async () => {
+  const t = await sb.rpc('get_temporada');
+  if (t) return t;
+  const agora = new Date().toISOString();
+  return { id: null, sem_temporada: true, nome: 'Nenhuma temporada ativa', inicio: agora, fim: agora, encerrada: false, dias_restantes: 0, dias_total: 0, progresso: 0, premios: [] };
+};
+export const criarTemporada = d => sb.rpc('criar_temporada', { p_dados: { nome: d.nome, inicio: ISO(d.inicio), fim: ISO(d.fim) } });
+export const getExtrato = membro => sb.rpc('get_extrato', { p_membro: membro ?? null });
+export const getRanking = (escopo = 'temporada') => sb.rpc('get_ranking', { p_escopo: escopo });
+export const lancarPontos = d => sb.rpc('lancar_pontos', { p_dados: d });
+export const estornarLancamento = (id, motivo) => sb.rpc('estornar_lancamento', { p_lancamento: id, p_motivo: motivo ?? '' });
+
+// Regras e níveis de pontos ainda não existem no banco (fase 3): o modo real usa só o essencial.
+export const getRegrasPontos = async () => [];
+export const getNiveis = async () => [];
+export const getLivros = async () => [];
+
+// Resumo do próprio membro: total (soma do extrato), pontos e posição na temporada.
+export async function getResumoPontos(membro) {
+  const [extrato, ranking, sessao] = await Promise.all([getExtrato(membro), getRanking('temporada'), getSessao()]);
+  const total = extrato.reduce((s, l) => s + l.pontos, 0);
+  const alvo = membro ?? sessao?.id;
+  const eu = ranking.find(r => r.membro.id === alvo);
+  return { total, temporada: eu?.pontos ?? 0, posicao_temporada: eu?.posicao ?? null, membros_no_ranking: ranking.length };
+}
