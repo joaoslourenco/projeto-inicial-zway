@@ -42,7 +42,7 @@ try {
       try {
         const r = await c.query(sql);
         console.log('OK  ' + path.basename(f));
-        for (const x of [].concat(r)) if (x && x.rows && x.rows.length && x.fields.length > 1) {
+        for (const x of [].concat(r)) if (x && x.rows && x.rows.length && x.fields.length >= 1) {
           for (const l of x.rows) console.log('  ' + Object.values(l).map(v => String(v)).join(' | '));
         }
       }

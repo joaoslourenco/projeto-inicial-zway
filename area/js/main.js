@@ -2,6 +2,7 @@
 // Rotas por hash (#/calendario) porque o GitHub Pages não tem fallback para aplicações de página única.
 
 import * as api from '../services/api.js';
+import { MODO } from '../services/api.js';
 import { $, $$, esc, avatar, icone, abrirSheet, fecharSheet, toast, carregandoHtml, erroHtml } from './ui.js';
 
 // Cada rota aponta para um módulo em screens/. As telas ainda não construídas usam "embreve".
@@ -18,17 +19,30 @@ const ROTAS = {
   gestao:       { rotulo: 'Painel de gestão',       tela: 'gestao', gestor: true }
 };
 
+// Modo REAL (?modo=real): só o que já funciona com dados de verdade (corte 1). O resto chega no corte 2.
+const REAL = MODO === 'real';
+if (REAL) {
+  for (const nome of Object.keys(ROTAS)) if (!['inicio', 'config', 'gestao'].includes(nome)) delete ROTAS[nome];
+  ROTAS.inicio.tela = 'inicio-real';
+  ROTAS.config.tela = 'config-real';
+}
+const SUFIXO = REAL ? '' : ' (demonstração)';
+
 // Barra inferior (celular): 5 atalhos + "Mais". No computador, tudo aparece no menu lateral.
-const NAV_PRINCIPAL = [
-  { rota: 'inicio', rotulo: 'Início' }, { rota: 'calendario', rotulo: 'Calendário' },
-  { rota: 'cultura', rotulo: 'Cultura' }, { rota: 'conhecimento', rotulo: 'Conhecimento' },
-  { rota: 'membros', rotulo: 'Membros' }
-];
-const NAV_MAIS = [
-  { rota: 'ranking', rotulo: 'Ranking' }, { rota: 'pontos', rotulo: 'Pontos e Recompensas' },
-  { rota: 'feedback', rotulo: 'Feedback' }, { rota: 'config', rotulo: 'Configurações' },
-  { rota: 'gestao', rotulo: 'Gestão', gestor: true }
-];
+const NAV_PRINCIPAL = REAL
+  ? [{ rota: 'inicio', rotulo: 'Início' }, { rota: 'config', rotulo: 'Configurações' }]
+  : [
+    { rota: 'inicio', rotulo: 'Início' }, { rota: 'calendario', rotulo: 'Calendário' },
+    { rota: 'cultura', rotulo: 'Cultura' }, { rota: 'conhecimento', rotulo: 'Conhecimento' },
+    { rota: 'membros', rotulo: 'Membros' }
+  ];
+const NAV_MAIS = REAL
+  ? [{ rota: 'gestao', rotulo: 'Gestão', gestor: true }]
+  : [
+    { rota: 'ranking', rotulo: 'Ranking' }, { rota: 'pontos', rotulo: 'Pontos e Recompensas' },
+    { rota: 'feedback', rotulo: 'Feedback' }, { rota: 'config', rotulo: 'Configurações' },
+    { rota: 'gestao', rotulo: 'Gestão', gestor: true }
+  ];
 
 let sessao = null;
 let shellMontado = false;
@@ -134,15 +148,37 @@ async function rotear() {
   const minha = ++versaoRota;
   const { nome, params } = rotaAtual();
 
+  if (REAL && nome === 'nova-senha') {
+    shellMontado = false;
+    const raizSenha = document.createElement('div');
+    $('#app').replaceChildren(raizSenha);
+    const { default: novaSenha } = await import('./screens/nova-senha.js');
+    if (minha !== versaoRota) return;
+    novaSenha(raizSenha, { ...ctx, entrou });
+    document.title = 'Nova senha · ZWAY Participantes';
+    return;
+  }
+
   if (!sessao) {
     if (nome !== 'login') { location.replace('#/login'); return; }
     shellMontado = false;
     const raizLogin = document.createElement('div');
     $('#app').replaceChildren(raizLogin);
-    const { default: login } = await import('./screens/login.js');
+    const { default: login } = await import(REAL ? './screens/login-real.js' : './screens/login.js');
     if (minha !== versaoRota) return;
     login(raizLogin, { ...ctx, entrou });
-    document.title = 'Entrar · ZWAY Participantes (demonstração)';
+    document.title = `Entrar · ZWAY Participantes${SUFIXO}`;
+    return;
+  }
+  // Conta ainda não ativada (ou desativada) pela equipe: só uma tela de aviso (o banco também bloqueia o resto).
+  if (REAL && sessao.papel !== 'gestor' && sessao.acesso?.status !== 'ativo') {
+    shellMontado = false;
+    const raizInativo = document.createElement('div');
+    $('#app').replaceChildren(raizInativo);
+    const { default: inativo } = await import('./screens/inativo.js');
+    if (minha !== versaoRota) return;
+    inativo(raizInativo, { ...ctx, sair });
+    document.title = 'Acesso em análise · ZWAY Participantes';
     return;
   }
   if (nome === 'login' || !nome) { location.replace('#/inicio'); return; }
@@ -153,7 +189,7 @@ async function rotear() {
   if (!shellMontado) montarShell();
   marcarNavegacao(nome);
   fecharSheet();
-  document.title = `${rota.rotulo} · ZWAY Participantes (demonstração)`;
+  document.title = `${rota.rotulo} · ZWAY Participantes${SUFIXO}`;
 
   // Cada rota ganha um contêiner novo: se a pessoa navegar antes de a tela terminar de carregar,
   // a tela antiga escreve num elemento que já saiu da página.
@@ -185,6 +221,13 @@ function entrou(membro) {
 window.addEventListener('hashchange', rotear);
 
 (async function iniciar() {
+  if (REAL) {
+    // faixa de aviso do topo e link de recuperação de senha vindo do e-mail
+    const faixa = $('.demo-strip');
+    if (faixa) { if (globalThis.ZWAY_CONFIG?.ambiente === 'teste') faixa.textContent = 'AMBIENTE DE TESTE · DADOS DE TESTE'; else faixa.remove(); }
+    const tipo = (await import('../services/api-real.js')).consumirLinkDeAutenticacao();
+    if (tipo === 'recovery') location.hash = '#/nova-senha';
+  }
   try { sessao = await api.getSessao(); } catch { sessao = null; }
   await rotear();
 })();

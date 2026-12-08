@@ -2,8 +2,14 @@
 // Cada aba é um módulo separado em gestao/. As regras de permissão moram no services/api.js.
 
 import { $, esc, carregandoHtml, erroHtml } from '../ui.js';
+import { MODO } from '../../services/api.js';
 
-const ABAS = [
+// Modo real (corte 1): acessos, pré-cadastros e indicações. As abas de eventos/pontos/cultura chegam no corte 2.
+const ABAS = MODO === 'real' ? [
+  { id: 'acessos', rotulo: 'Acessos' },
+  { id: 'pre-cadastros', rotulo: 'Pré-cadastros' },
+  { id: 'indicacoes', rotulo: 'Indicações' }
+] : [
   { id: 'eventos', rotulo: 'Eventos e presenças' },
   { id: 'pontos', rotulo: 'Pontos' },
   { id: 'cultura', rotulo: 'Cultura' },
