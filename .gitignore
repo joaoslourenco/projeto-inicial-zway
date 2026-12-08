@@ -3,3 +3,15 @@ Thumbs.db
 node_modules/
 .env
 .env.*
+
+# Supabase / dados pessoais (nunca versionar)
+backups/
+*.dump
+*.backup
+*.sql.gz
+supabase/.temp/
+supabase/.branches/
+supabase/**/*.local.sql
+
+# Configuracao local do Claude Code (permissoes pessoais; nunca versionar)
+.claude/settings.local.json

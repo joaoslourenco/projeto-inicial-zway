@@ -20,7 +20,11 @@ As imagens são mockups de apresentação. Esta versão não processa cadastros 
 
 ## Área dos participantes (protótipo)
 
-O botão "Sou participante" leva a `area/index.html`: um protótipo **sem backend**, com dados fictícios, para validar a experiência antes de construir a versão real. Qualquer senha serve. Na tela de login, "Entrar como Membro" usa a Marina e "Entrar como Gestor" usa o Pedro (os gestores são os três fundadores: Pedro, João e Cenoura).
+**Página de lançamento:** `lancamento.html` (pré-cadastro, com contador de vagas e fechamento automático em 31/12/2026). Os botões "Fazer parte da comunidade" levam a ela (`joinUrl` em `config.js`). Para ver localmente, rode o servidor abaixo e abra http://localhost:4173/lancamento.html. As páginas `privacidade.html` e `regulamento.html` são **rascunhos** em revisão.
+
+**Publicação, DNS e e-mail:** veja `docs/publicacao-e-email.md`. O endereço do site fica em `config.js` (`siteUrl`).
+
+O botão "Sou participante" mostra **"em breve"** (`participantAreaEnabled: false` em `config.js`). Para desenvolvimento, ligue essa opção localmente e ele leva a `area/index.html`: um protótipo **sem backend**, com dados fictícios, para validar a experiência antes de construir a versão real. Qualquer senha serve. Na tela de login, "Entrar como Membro" usa a Marina e "Entrar como Gestor" usa o Pedro (os gestores são os três fundadores: Pedro, João e Cenoura).
 
 ### Telas
 

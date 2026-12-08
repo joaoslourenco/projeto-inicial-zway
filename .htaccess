@@ -1,0 +1,42 @@
+# ZWAY — configuração do Apache (HostGator/cPanel). Vai junto com o site no deploy.
+# O domínio aparece aqui porque o servidor precisa dele; o endereço usado pelas páginas fica em config.js (siteUrl).
+
+# 1) www.zway.com.br e http:// redirecionam para https://zway.com.br (um único endereço oficial)
+RewriteEngine On
+RewriteCond %{HTTP_HOST} ^www\.zway\.com\.br$ [NC,OR]
+RewriteCond %{HTTPS} !=on
+RewriteCond %{REQUEST_URI} !^/\.well-known/ [NC]
+RewriteRule ^(.*)$ https://zway.com.br/$1 [R=301,L]
+
+# 2) Segurança básica (só aplica se o servidor tiver o módulo)
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  # HSTS (1 ano, sem subdomínios): o navegador passa a exigir https. Só vale por https; confirme que https://zway.com.br abre sem aviso de certificado.
+  Header always set Strict-Transport-Security "max-age=31536000"
+  # CSP: mesma política das metatags de cada página (que ficam como reserva) + frame-ancestors, que só funciona por cabeçalho.
+  # Se um dia entrar um serviço externo (analytics, pagamento, mapa), ele precisa ser liberado aqui E nas metatags.
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://ldjobmqbfwctgnqarsjt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+</IfModule>
+
+# 3) Nada de arquivo oculto ou de controle do deploy visível ao público (exceto .well-known, usado pelo certificado)
+<FilesMatch "^\.(?!well-known)">
+  Require all denied
+</FilesMatch>
+<FilesMatch "\.(md|sql|yml|yaml|json)$">
+  Require all denied
+</FilesMatch>
+
+# 4) Compressão e cache
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css application/javascript image/svg+xml
+</IfModule>
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType image/webp "access plus 30 days"
+  ExpiresByType image/svg+xml "access plus 30 days"
+  ExpiresByType text/css "access plus 1 hour"
+  ExpiresByType application/javascript "access plus 1 hour"
+</IfModule>
