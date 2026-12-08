@@ -19,8 +19,15 @@ o que já existe de verdade. Sem o parâmetro, tudo segue como demonstração (d
 - Gestão: **Acessos** (ativar/inativar, plano, marcar pagante), **Pré-cadastros** (ativar gera o convite; descartar) e
   **Indicações** (códigos, quem trouxe quem, pagantes; embaixadores, cargo interno). Tudo vai para a auditoria do banco.
 
-## O que ainda NÃO funciona (corte 2, em janeiro)
-Eventos, calendário, check-in, pontos, ranking, cultura e conhecimento: no modo real respondem "em breve". O modo real nunca
+## Corte 2 (dados reais): eventos, presença, check-in, pontos e ranking
+- **Calendário**: ver eventos, confirmar/cancelar presença, lista de espera (vagas). **Ranking** da temporada e geral. **Pontos**: total, posição e extrato.
+- **Gestão → Eventos e presenças**: criar/editar evento, ver confirmados, fazer/desfazer check-in (gera pontos; desfazer registra estorno).
+- **Gestão → Pontos**: criar a **temporada** (o ranking só funciona com uma temporada ativa), lançar pontos manuais (debate, outra contribuição, amigo) e estornar.
+- Testado no zway-teste: 10/10 passos de ponta a ponta (cria evento → confirma → lista de espera → check-in → pontos → ranking).
+- Ainda NÃO existem no banco (ficam fora do modo real): regras de pontos editáveis e níveis, conquistas, desafios do mês, cultura/livros, feed, membros (diretório) e feedback.
+
+## O que ainda NÃO funciona no modo real
+Cultura, conhecimento, membros e feedback: não aparecem no menu. O modo real nunca
 mostra dado fictício no lugar de dado real.
 
 ## Antes de usar de verdade (Supabase > Authentication)

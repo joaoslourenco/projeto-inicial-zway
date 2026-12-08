@@ -4,8 +4,10 @@
 import { $, esc, carregandoHtml, erroHtml } from '../ui.js';
 import { MODO } from '../../services/api.js';
 
-// Modo real (corte 1): acessos, pré-cadastros e indicações. As abas de eventos/pontos/cultura chegam no corte 2.
+// Modo real (corte 1): acessos, pré-cadastros e indicações. Cultura e resumo ficam para depois.
 const ABAS = MODO === 'real' ? [
+  { id: 'eventos', rotulo: 'Eventos e presenças' },
+  { id: 'pontos', rotulo: 'Pontos', arquivo: 'pontos-real' },
   { id: 'acessos', rotulo: 'Acessos' },
   { id: 'pre-cadastros', rotulo: 'Pré-cadastros' },
   { id: 'indicacoes', rotulo: 'Indicações' }
@@ -30,7 +32,7 @@ export default async function gestao(raiz, ctx, params) {
 
   const destino = $('#gestao-aba', raiz);
   try {
-    const modulo = await import(`./gestao/${aba.id}.js`);
+    const modulo = await import(`./gestao/${aba.arquivo ?? aba.id}.js`);
     destino.replaceChildren();
     await modulo.default(destino, ctx);
   } catch (erro) {
