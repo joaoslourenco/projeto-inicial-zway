@@ -12,3 +12,6 @@ backups/
 supabase/.temp/
 supabase/.branches/
 supabase/**/*.local.sql
+
+# Configuracao local do Claude Code (permissoes pessoais; nunca versionar)
+.claude/settings.local.json
