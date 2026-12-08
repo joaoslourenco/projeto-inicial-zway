@@ -1,6 +1,6 @@
 # Prints para revisão (fora do deploy)
 
-Gerados em 07/12/2026 a partir do que está na branch `supabase-completo`. Pasta ignorada pelo deploy (ver `.github/workflows/deploy.yml`).
+Gerados em 08/12/2026 a partir do que está na branch `supabase-completo`. Pasta ignorada pelo deploy (ver `.github/workflows/deploy.yml`).
 
 | Página | Celular (390 px) | Desktop (1440 px) |
 |---|---|---|
