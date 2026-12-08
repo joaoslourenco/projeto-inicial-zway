@@ -16,6 +16,7 @@ export default async function acessos(raiz, ctx) {
     const itens = visiveis();
     raiz.innerHTML = `
       <div class="barra-filtros" role="group" aria-label="Filtrar">
+        <button class="button primary small" id="novo-convite">Novo convite geral</button>
         ${[['todos', 'Todos'], ['inativos', 'Aguardando/inativos'], ['teste', 'Teste terminando'], ['pagantes', 'Pagantes']].map(([id, r]) => `<button class="button ${filtro === id ? 'primary' : 'outline'} small" data-filtro="${id}">${r}</button>`).join(' ')}
         <span class="mono subtle">${itens.length} de ${lista.length}</span>
       </div>
@@ -32,6 +33,12 @@ export default async function acessos(raiz, ctx) {
           <button class="button outline small" data-acao="pagante">${x.assinatura_status === 'ativa' ? 'Tirar pagante' : 'Marcar pagante'}</button>
         </td></tr>`).join('') || '<tr><td colspan="6" class="subtle">Ninguém nesta lista.</td></tr>'}
       </tbody></table></div>`;
+    $('#novo-convite', raiz).addEventListener('click', async () => {
+      const usos = Number(globalThis.prompt('Quantas pessoas podem usar este convite (1 a 1000)? A conta de quem entrar por ele nasce INATIVA, até você ativar.', '1'));
+      if (!usos) return;
+      const desc = globalThis.prompt('Descrição (ex.: "Embaixadores, rodada 1"):', '') ?? '';
+      try { const cod = await api.criarConvite(usos, desc.trim()); globalThis.prompt('Convite criado. Copie e envie:', cod); ctx.toast('Convite criado.'); } catch (f) { ctx.toast(f.message); }
+    });
     $$('[data-filtro]', raiz).forEach(b => b.addEventListener('click', () => { filtro = b.dataset.filtro; desenhar(); }));
     $$('[data-acao]', raiz).forEach(b => b.addEventListener('click', () => agir(b.closest('tr').dataset.id, b.dataset.acao)));
   }

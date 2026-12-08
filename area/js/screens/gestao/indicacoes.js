@@ -33,10 +33,14 @@ export default async function indicacoes(raiz, ctx) {
       try { await api.definirCodigoIndicacaoAtivo(b.closest('tr').dataset.id, b.dataset.ativo === '1'); await carregar(); } catch (f) { ctx.toast(f.message); }
     }));
     $('#designar', raiz).addEventListener('click', async () => {
-      const id = globalThis.prompt('ID do membro a designar (copie na aba Acessos):');
-      if (!id) return;
+      const email = globalThis.prompt('E-mail do membro a designar (precisa ter conta e acesso ativo):');
+      if (!email) return;
+      const todos = await api.listarAcessos().catch(() => []);
+      const alvo = todos.find(x => (x.email ?? '').toLowerCase() === email.trim().toLowerCase());
+      if (!alvo) { ctx.toast('Não achei esse e-mail entre os membros.'); return; }
+      const id = alvo.membro.id;
       const motivo = globalThis.prompt('Motivo (opcional):', '') ?? '';
-      try { await api.designarEmbaixador(id.trim(), motivo.trim() || null); ctx.toast('Embaixador designado.'); await carregar(); } catch (f) { ctx.toast(f.message); }
+      try { await api.designarEmbaixador(id, motivo.trim() || null); ctx.toast('Embaixador designado.'); await carregar(); } catch (f) { ctx.toast(f.message); }
     });
     $$('[data-encerrar]', raiz).forEach(b => b.addEventListener('click', async () => {
       const motivo = globalThis.prompt('Motivo do encerramento (3 a 200 caracteres):');

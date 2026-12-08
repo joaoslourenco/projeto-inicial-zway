@@ -74,3 +74,5 @@ export const definirCodigoIndicacaoAtivo = (id, ativo) => sb.rpc('definir_codigo
 export const listarEmbaixadores = () => sb.rpc('listar_embaixadores');
 export const designarEmbaixador = (membro, motivo) => sb.rpc('designar_embaixador', { p_membro: membro, p_motivo: motivo ?? null });
 export const encerrarEmbaixador = (membro, motivo) => sb.rpc('encerrar_embaixador', { p_membro: membro, p_motivo: motivo });
+
+export const criarConvite = (usos, descricao) => sb.rpc('criar_convite', { p_limite_usos: usos, p_descricao: descricao ?? '' });
