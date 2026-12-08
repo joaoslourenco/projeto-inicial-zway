@@ -29,12 +29,17 @@ jobs:
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ftps
           server-dir: ${{ vars.FTP_SERVER_DIR || '/public_html/' }}
-          # Fica FORA do ar: protótipo com dados fictícios (area/), banco (supabase/), documentos, backups e arquivos de desenvolvimento.
+          # Área dos participantes (area/) vai ao ar SÓ em modo real. Ficam FORA: a demonstração (dados fictícios e telas demo),
+          # o banco (supabase/), documentos, backups e arquivos de desenvolvimento.
           exclude: |
             **/.git*
             **/.git*/**
             .github/**
-            area/**
+            area/data/**
+            area/services/api-demo.js
+            area/js/screens/login.js
+            area/js/screens/inicio.js
+            area/js/screens/config.js
             supabase/**
             docs/**
             scripts/**
