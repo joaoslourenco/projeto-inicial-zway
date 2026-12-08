@@ -21,6 +21,7 @@ window.ZWAY_CONFIG = {
   instagramUrl: 'https://www.instagram.com/zway.community/',
   joinUrl: 'lancamento.html',                           // "Fazer parte da comunidade" leva à página de lançamento
   participantUrl: null,
+  areaPublica: false,                                   // true = área aberta ao público: sempre em modo real, sem demonstração
   participantAreaEnabled: false,                        // false = "Sou participante" mostra "em breve" (o protótipo NÃO vai ao ar)
   supabaseUrl: AMBIENTES[AMBIENTE].supabaseUrl,
   supabaseKey: AMBIENTES[AMBIENTE].supabaseKey

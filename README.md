@@ -18,6 +18,16 @@ Os destinos de Instagram, inscrição e área dos participantes podem ser config
 
 As imagens são mockups de apresentação. Esta versão não processa cadastros ou pagamentos.
 
+## HSTS (cabeçalho de segurança do `.htaccess`)
+
+No lançamento o HSTS está com `max-age=86400` (1 dia), **sem** `includeSubDomains` e **sem** `preload`. Assim, se algo der errado com o certificado, o estrago dura no máximo um dia.
+Quando e como aumentar (sempre editando a linha `Strict-Transport-Security` do `.htaccess` e publicando):
+1. Depois de **1 semana** com `https://zway.com.br` e `https://www.zway.com.br` abrindo sem aviso de certificado e com a renovação automática do AutoSSL funcionando: `max-age=604800` (1 semana).
+2. Depois de **1 mês** estável: `max-age=2592000` (30 dias).
+3. Depois de **3 meses** estável: `max-age=31536000` (1 ano).
+4. `includeSubDomains` só se TODOS os subdomínios existentes e futuros forem servidos por https. `preload` só com 1 ano de `max-age` e `includeSubDomains`, e lembrando que é praticamente irreversível: não use sem decisão consciente.
+Cada degrau só sobe se o anterior não deu nenhum problema. Para recuar: `max-age=0` (e espere o prazo antigo expirar nos navegadores).
+
 ## Área dos participantes (protótipo)
 
 **Página de lançamento:** `lancamento.html` (pré-cadastro, com contador de vagas e fechamento automático em 31/12/2026). Os botões "Fazer parte da comunidade" levam a ela (`joinUrl` em `config.js`). Para ver localmente, rode o servidor abaixo e abra http://localhost:4173/lancamento.html. As páginas `privacidade.html` e `regulamento.html` são **rascunhos** em revisão.

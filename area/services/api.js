@@ -7,13 +7,16 @@
 // NUNCA com dados fictícios: misturar demo com dados reais enganaria quem usa.
 
 const consulta = new URLSearchParams(globalThis.location?.search ?? '');
-if (consulta.get('modo') === 'real') { try { globalThis.sessionStorage?.setItem('zway_modo', 'real'); } catch { /* sem armazenamento */ } }
-if (consulta.get('modo') === 'demo') { try { globalThis.sessionStorage?.removeItem('zway_modo'); } catch { /* idem */ } }
+// Área aberta ao público (config.js: areaPublica = true): SEMPRE real. Nada de demonstração, nem por ?modo=demo nem por memória da aba.
+const PUBLICA = globalThis.ZWAY_CONFIG?.areaPublica === true;
+if (!PUBLICA && consulta.get('modo') === 'real') { try { globalThis.sessionStorage?.setItem('zway_modo', 'real'); } catch { /* sem armazenamento */ } }
+if (!PUBLICA && consulta.get('modo') === 'demo') { try { globalThis.sessionStorage?.removeItem('zway_modo'); } catch { /* idem */ } }
 let guardado = null;
 try { guardado = globalThis.sessionStorage?.getItem('zway_modo'); } catch { /* idem */ }
-export const MODO = (consulta.get('modo') === 'real' || guardado === 'real') && consulta.get('modo') !== 'demo' ? 'real' : 'demo';
+export const MODO = PUBLICA || ((consulta.get('modo') === 'real' || guardado === 'real') && consulta.get('modo') !== 'demo') ? 'real' : 'demo';
 
-const demo = await import('./api-demo.js');
+// A demonstração só é carregada no modo demo (no site público os arquivos dela nem são enviados ao servidor).
+const demo = MODO === 'demo' ? await import('./api-demo.js') : null;
 const real = MODO === 'real' ? await import('./api-real.js') : null;
 
 const embreve = nome => () => Promise.reject(new Error('Esta função chega na próxima etapa (corte 2) e ainda não está disponível com dados reais.'));

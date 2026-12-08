@@ -62,7 +62,7 @@ O que muda no repositório: `.htaccess` (HTTPS + redirecionamento do www + cabe�
 | 5 | **Você (GitHub)** | No repositório: *Settings → Secrets and variables → Actions*. **Secrets:** `FTP_SERVER` (ex.: `ftp.zway.com.br`), `FTP_USERNAME`, `FTP_PASSWORD`. **Variables:** `DEPLOY_ENABLED` = `true` **só quando quiser que o site vá ao ar** | Os três secrets aparecem (o valor fica oculto) |
 | 6 | **Você** | Peça-me para fazer o **merge na `main`** (eu não faço sem você pedir). A partir daí, cada atualização da `main` publica sozinha | Aba **Actions** do GitHub fica verde; `https://zway.com.br` abre a landing |
 | 7 | **Você** | Teste: `http://zway.com.br`, `https://www.zway.com.br` e `http://www.zway.com.br` | Todos terminam em `https://zway.com.br/` com cadeado |
-| 8 | **Você** | Depois de confirmar o passo 7, descomente a linha do **HSTS** no `.htaccess` (me peça) | `https://zway.com.br` continua abrindo |
+| 8 | **Você** | O HSTS já está ligado com 1 dia (`max-age=86400`). Para aumentar depois, siga "HSTS" no README | `https://zway.com.br` continua abrindo |
 
 O que **eu** faço pelo repositório (já feito): `.htaccess`, workflow, `config.js`, páginas, documentos. O que eu **não** consigo fazer: nada nos painéis do Registro.br, da HostGator, do GitHub (Secrets) e do Supabase.
 
