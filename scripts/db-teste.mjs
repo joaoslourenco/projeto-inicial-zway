@@ -6,12 +6,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const { Client } = require('pg');
 
 const REF_TESTE = 'wgvtnrbacczdpbptdtai';
 const REF_REAL = 'ldjobmqbfwctgnqarsjt';
-const raiz = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
+const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 function lerEnv() {
   const f = path.join(raiz, '.env');
@@ -38,7 +39,13 @@ try {
   if (cmd === 'aplicar' || cmd === 'rodar') {
     for (const f of args) {
       const sql = fs.readFileSync(f, 'utf8');
-      try { await c.query(sql); console.log('OK  ' + path.basename(f)); }
+      try {
+        const r = await c.query(sql);
+        console.log('OK  ' + path.basename(f));
+        for (const x of [].concat(r)) if (x && x.rows && x.rows.length && x.fields.length > 1) {
+          for (const l of x.rows) console.log('  ' + Object.values(l).map(v => String(v)).join(' | '));
+        }
+      }
       catch (e) {
         if (cmd === 'rodar' && /RESULTADO/.test(e.message)) console.log(e.message);   // os testes terminam com um RAISE de proposito (desfaz tudo)
         else { console.error('ERRO ' + path.basename(f) + ': ' + e.message); try { await c.query('rollback'); } catch {} process.exitCode = 1; break; }
