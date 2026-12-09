@@ -67,7 +67,7 @@ document.addEventListener('click', e => {
   if (action === 'member' && config.participantAreaEnabled) { window.location.assign('area/index.html'); return; }
   const message = messages[action];
   if (!message) return;
-  openDialog(`<span class="dialog-mark" aria-hidden="true">✳</span><span class="mono">${message.label}</span><h2 id="dialog-title">${message.title}</h2><p>${message.copy}</p><p class="subtle">${message.extra}</p>${message.link ? `<a class="button primary" href="${message.link}">${message.button}</a>` : `<button class="button primary" data-close>${message.button}</button>`}`);
+  openDialog(`<span class="mono">${message.label}</span><h2 id="dialog-title">${message.title}</h2><p>${message.copy}</p><p class="subtle">${message.extra}</p>${message.link ? `<a class="button primary" href="${message.link}">${message.button}</a>` : `<button class="button primary" data-close>${message.button}</button>`}`);
   $('[data-close]')?.addEventListener('click', closeDialog);
   $('.dialog a')?.addEventListener('click', closeDialog);
 });
