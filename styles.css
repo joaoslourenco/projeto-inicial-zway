@@ -36,3 +36,16 @@
 .launch-band p strong{color:var(--ink)}
 .launch-band .button{margin-top:0;flex:none;max-width:none}
 @media(max-width:760px){.launch-band{flex-direction:column;align-items:flex-start;padding:24px 6%}.launch-band .button{width:100%}}
+
+
+/* Coleção em preparação: placeholders sem imagens de produtos. */
+.merch-preview.merch-preview-soon{display:block}
+.merch-coming-soon{min-height:260px;padding:32px;box-sizing:border-box;background:#081416;border:1px solid #214047;color:var(--ink);display:flex;flex-direction:column;justify-content:space-between}
+.merch-coming-soon .mono,.shop-hero-coming-soon .mono,.catalog-coming-soon .mono{font-size:10px;letter-spacing:.08em;color:var(--blue)}
+.merch-coming-soon p{font-size:clamp(32px,5vw,64px);font-weight:700;letter-spacing:-.055em;line-height:1;margin:0}
+.shop-hero-coming-soon{width:330px;max-width:100%;min-height:400px;box-sizing:border-box;justify-self:center;position:relative;z-index:1;padding:28px;background:#081416;border:1px solid #214047;color:var(--ink);display:flex;flex-direction:column;justify-content:space-between}
+.shop-hero-coming-soon strong{font-size:clamp(44px,6vw,72px);letter-spacing:-.06em;line-height:1}
+.catalog-coming-soon{min-height:320px;padding:36px;box-sizing:border-box;background:#fff;border:1px solid #cbd2cc;color:#101918;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:18px}
+.catalog-coming-soon strong{font-size:clamp(42px,6vw,72px);letter-spacing:-.06em;line-height:1}
+.catalog-coming-soon p{max-width:560px;color:#54615e;font-size:15px;line-height:1.6;margin:0}
+@media(max-width:760px){.merch-preview.merch-preview-soon{display:block}.merch-coming-soon{min-height:200px;padding:24px}.merch-coming-soon p{font-size:36px}.shop-hero-coming-soon{width:auto;max-width:none;min-height:210px;justify-self:stretch;transform:none}.catalog-coming-soon{min-height:240px;padding:24px}.catalog-coming-soon p{font-size:14px}}

@@ -67,32 +67,13 @@ document.addEventListener('click', e => {
   if (action === 'member' && config.participantAreaEnabled) { window.location.assign('area/index.html'); return; }
   const message = messages[action];
   if (!message) return;
-  openDialog(`<span class="dialog-mark" aria-hidden="true">✳</span><span class="mono">${message.label}</span><h2 id="dialog-title">${message.title}</h2><p>${message.copy}</p><p class="subtle">${message.extra}</p>${message.link ? `<a class="button primary" href="${message.link}">${message.button}</a>` : `<button class="button primary" data-close>${message.button}</button>`}`);
+  openDialog(`<span class="mono">${message.label}</span><h2 id="dialog-title">${message.title}</h2><p>${message.copy}</p><p class="subtle">${message.extra}</p>${message.link ? `<a class="button primary" href="${message.link}">${message.button}</a>` : `<button class="button primary" data-close>${message.button}</button>`}`);
   $('[data-close]')?.addEventListener('click', closeDialog);
   $('.dialog a')?.addEventListener('click', closeDialog);
 });
 
-const products = [
-  {id:'propositos-preta',name:'Camiseta Propósitos',color:'Preta',swatch:'#111111',category:'camisetas',image:'camiseta-preta',description:'A essência da ZWAY em uma peça. Modelagem regular, logo na frente e a mensagem conectando propósitos nas costas.'},
-  {id:'propositos-branca',name:'Camiseta Propósitos',color:'Branca',swatch:'#ffffff',category:'camisetas',image:'camiseta-branca',description:'A versão branca de um mesmo propósito. Logo azul e preto, modelagem regular e uma mensagem para levar com você.'},
-  {id:'moletom-claude',name:'Moletom Claude',color:'Preto',swatch:'#111111',category:'moletons',image:'moletom-preto',description:'Moletom com capuz, bolso canguru e a frase “claude, give me more money.” nas costas. Um conceito da primeira coleção.'}
-];
-let category = 'all';
-const normalize = value => value.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-function renderProducts() {
-  const grid = $('#products');
-  if (!grid) return;
-  const query = normalize($('#product-search').value.trim());
-  let visible = products.filter(p => (category === 'all' || category === p.category) && normalize(`${p.name} ${p.color} ${p.category}`).includes(query));
-  const sort = $('#product-sort').value;
-  if (sort !== 'featured') visible.sort((a,b) => `${a.name} ${a.color}`.localeCompare(`${b.name} ${b.color}`,'pt-BR') * (sort === 'za' ? -1 : 1));
-  $('#product-count').textContent = `${visible.length} ${visible.length === 1 ? 'produto' : 'produtos'}`;
-  grid.innerHTML = visible.length ? visible.map(p => `<article class="product-card"><button class="product-image" data-product="${p.id}" aria-label="Ver detalhes: ${p.name} ${p.color}"><img src="assets/${p.image}.webp" width="768" height="1024" loading="lazy" alt="${p.name} ${p.color}, frente"><img class="product-back" src="assets/${p.image}-costas.webp" width="768" height="1024" loading="lazy" alt="${p.name} ${p.color}, costas"><span class="unavailable">INDISPONÍVEL</span></button><div class="product-info"><div><h3>${p.name}</h3><p>${p.color} · Em breve</p></div><span class="swatch" style="background:${p.swatch}" aria-label="Cor ${p.color}"></span></div><button class="product-detail-link" data-product="${p.id}">Ver detalhes</button></article>`).join('') : '<div class="no-results"><p>Nenhum produto encontrado.</p><button id="reset-search">Limpar filtros</button></div>';
-  $('#reset-search')?.addEventListener('click', () => {
-    $('#product-search').value = '';
-    category = 'all';
-    updateCategoryButtons();
-    renderProducts();
+// O catálogo está fora do ar até a coleção ser anunciada; imagens de produtos não são exibidas.
+
   });
 }
 function updateCategoryButtons() {
