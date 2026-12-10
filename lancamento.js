@@ -120,7 +120,20 @@
     botao.disabled = true;
     botao.textContent = 'Enviando…';
     try {
-      await rpc('pre_cadastrar', { p_dados: dados });
+      const resposta = await fetch(`${cfg.supabaseUrl}/functions/v1/pre-cadastrar`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: cfg.supabaseKey },
+        body: JSON.stringify({ p_dados: dados })
+      });
+      let resultado = null;
+      try { resultado = await resposta.json(); } catch { /* resposta sem corpo */ }
+      if (!resposta.ok) {
+        const e = new Error(resultado && resultado.message ? resultado.message : MSG_REDE);
+        e.codigo = resultado && (resultado.code || resultado.codigo);
+        throw e;
+      }
+      const avisoEmail = $('#lp-email-aviso');
+      if (avisoEmail) avisoEmail.hidden = resultado.emailSent !== false;
       $('#lp-form').hidden = true;
       $('#lp-ok').hidden = false;
       $('#lp-ok').scrollIntoView({ block: 'center', behavior: 'smooth' });
