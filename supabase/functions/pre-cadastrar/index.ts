@@ -9,7 +9,7 @@ const corsHeaders = {
 function json(body: unknown, status = 200, origin = "") {
   const headers = new Headers({ "Content-Type": "application/json; charset=utf-8", ...corsHeaders });
   if (origin && allowedOrigins.has(origin)) headers.set("Access-Control-Allow-Origin", origin);
-  return new Response(JSON.stringify(body), { status, headers });
+  return new Response(status === 204 ? null : JSON.stringify(body), { status, headers });
 }
 
 function emailText(d: Record<string, unknown>) {
