@@ -19,7 +19,7 @@ window.ZWAY_CONFIG = {
   ambiente: AMBIENTE,
   siteUrl: 'https://zway.com.br',                       // endereço oficial do site (www.zway.com.br redireciona para ele)
   instagramUrl: 'https://www.instagram.com/zway.community/',
-  joinUrl: 'lancamento.html',                           // "Fazer parte da comunidade" leva à página de lançamento
+  joinUrl: 'lancamento.html#pre-cadastro',                           // "Fazer parte da comunidade" leva à página de lançamento
   participantUrl: null,
   participantAreaEnabled: false,                        // false = "Sou participante" mostra "em breve" (o protótipo NÃO vai ao ar)
   supabaseUrl: AMBIENTES[AMBIENTE].supabaseUrl,
