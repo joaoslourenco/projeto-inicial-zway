@@ -1,0 +1,2 @@
+[functions.pre-cadastrar]
+verify_jwt = false
